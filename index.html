@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golden Valley Heights RWS — Election Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Quicksand:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="society-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <h1>GOLDEN VALLEY HEIGHTS</h1>
+        <p>Residential Welfare Society</p>
+      </div>
+      <div class="header-building">
+        <img id="headerBuildingImg" class="hidden" alt="Golden Valley Heights Building" />
+        <svg id="buildingFallback" style="height:86px; width:auto;" viewBox="0 0 110 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Society Building">
+          <polygon points="58,8 96,26 96,94 58,94" fill="#e2e8f0" stroke="#1e293b" stroke-width="2" />
+          <polygon points="14,32 58,8 58,94 14,94" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
+          <rect x="22" y="38" width="12" height="14" fill="#C25913" />
+          <rect x="40" y="28" width="12" height="18" fill="#334155" />
+          <rect x="22" y="58" width="12" height="14" fill="#334155" />
+          <rect x="40" y="52" width="12" height="18" fill="#C25913" />
+          <rect x="66" y="34" width="10" height="14" fill="#94a3b8" />
+          <rect x="80" y="38" width="10" height="14" fill="#C25913" />
+          <rect x="66" y="56" width="10" height="14" fill="#C25913" />
+          <rect x="80" y="60" width="10" height="14" fill="#94a3b8" />
+          <rect x="34" y="78" width="14" height="16" fill="#0f172a" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="portal-bar">
+      <div class="portal-title">Committee Election &amp; Live Polling Portal</div>
+      <div class="portal-pills">
+        <div class="schedule-pill" id="headerSchedule">Checking schedule...</div>
+        <div class="turnout-pill" id="headerTurnout">Loading turnout...</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="tabVote">Cast Your Vote</button>
+      <button type="button" class="tab-btn" id="tabResults">Live Results</button>
+      <button type="button" class="tab-btn" id="tabAdmin">Admin Access</button>
+    </nav>
+
+    <!-- TAB 1: VOTING -->
+    <section id="voteSection">
+      <div id="pollWindowBanner" class="card login-card hidden status-card">
+        <h2 id="pollWindowTitle">Polling Status</h2>
+        <p id="pollWindowMsg" class="subtitle"></p>
+        <button type="button" class="btn btn-primary" id="bannerToResultsBtn">View Live Results</button>
+      </div>
+
+      <div class="card login-card" id="loginCard">
+        <h2>Voter Verification</h2>
+        <p class="subtitle">Each flat is permitted to vote once. Select your flat and enter your assigned password.</p>
+        <div id="loginAlert" class="alert"></div>
+
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="flatSelect">Flat Number</label>
+            <select id="flatSelect" class="form-control" required>
+              <option value="">Loading flats...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="passwordInput">Assigned Password</label>
+            <input type="password" id="passwordInput" class="form-control" placeholder="Enter your flat password" required autocomplete="off" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Verify &amp; Unlock Ballot</button>
+        </form>
+      </div>
+
+      <div id="ballotContainer" class="hidden">
+        <div class="voter-banner">
+          <div>
+            <strong id="voterIdentity">Flat —</strong>
+            <div class="banner-sub">Select one candidate for each of the 7 committee posts.</div>
+          </div>
+          <div class="banner-actions">
+            <span id="progressText" class="progress-text">0 / 7 Selected</span>
+            <button type="button" class="btn btn-secondary" id="logoutBtn">Cancel</button>
+          </div>
+        </div>
+
+        <div id="ballotAlert" class="alert"></div>
+        <div id="ballotPosts"></div>
+
+        <div class="submit-row">
+          <button type="button" class="btn btn-primary" id="reviewBtn">Review &amp; Submit Vote</button>
+        </div>
+      </div>
+
+      <div class="card login-card hidden success-card" id="successCard">
+        <h2 class="success-heading">Vote Recorded Successfully</h2>
+        <p id="successMessage" class="subtitle"></p>
+        <p class="lock-note">Your flat is now permanently locked from re-polling.</p>
+        <button type="button" class="btn btn-primary" id="viewResultsAfterVoteBtn">View Live Polling Results</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE RESULTS -->
+    <section id="resultsSection" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Flats</div>
+          <div class="kpi-value" id="kpiTotal">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Votes Cast</div>
+          <div class="kpi-value kpi-success" id="kpiVoted">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pending Flats</div>
+          <div class="kpi-value" id="kpiPending">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Voter Turnout</div>
+          <div class="kpi-value kpi-brand" id="kpiTurnout">—</div>
+        </div>
+      </div>
+
+      <div class="results-toolbar">
+        <h2>Live Polling Results by Post</h2>
+        <button type="button" class="btn btn-secondary" id="refreshBtn">Refresh Results</button>
+      </div>
+
+      <div id="resultsGrid" class="results-grid"></div>
+    </section>
+
+    <!-- TAB 3: ADMIN ACCESS -->
+    <section id="adminSection" class="hidden">
+      <div class="card login-card" id="adminLoginCard">
+        <h2>Election Admin Login</h2>
+        <p class="subtitle">Sign in to manage the header image, polling schedule, and Excel result exports.</p>
+        <div id="adminLoginAlert" class="alert"></div>
+
+        <form id="adminLoginForm">
+          <div class="form-group">
+            <label for="adminPasswordInput">Admin Password</label>
+            <input type="password" id="adminPasswordInput" class="form-control" placeholder="Enter Admin Password" required autocomplete="off" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full" id="adminLoginBtn">Unlock Admin Panel</button>
+        </form>
+      </div>
+
+      <div id="adminDashboard" class="hidden">
+        <div class="voter-banner">
+          <div>
+            <strong>Election Admin Controls</strong>
+            <div class="banner-sub">Changes save directly to your Google Sheet and apply immediately to all voters.</div>
+          </div>
+          <button type="button" class="btn btn-secondary" id="adminLogoutBtn">Lock Admin Panel</button>
+        </div>
+
+        <div id="adminSaveAlert" class="alert"></div>
+
+        <div class="admin-grid">
+          <div class="card">
+            <h2>1. Polling Schedule</h2>
+            <p class="subtitle">Set when voting automatically opens and closes. Leave blank for no time restriction.</p>
+
+            <div class="form-group">
+              <label for="pollStartInput">Polling Start Date &amp; Time</label>
+              <input type="datetime-local" id="pollStartInput" class="form-control" />
+            </div>
+
+            <div class="form-group">
+              <label for="pollEndInput">Polling End Date &amp; Time</label>
+              <input type="datetime-local" id="pollEndInput" class="form-control" />
+            </div>
+
+            <button type="button" class="btn btn-secondary" id="clearScheduleBtn">Clear Schedule (Always Open)</button>
+          </div>
+
+          <div class="card">
+            <h2>2. Header Building Image</h2>
+            <p class="subtitle">Upload a building photo (PNG/JPG) to replace the default icon in the top-right header.</p>
+
+            <div class="image-preview-box">
+              <img id="adminImagePreview" class="hidden" alt="Header Preview" />
+              <span id="adminPreviewEmpty" class="preview-empty">Using default building icon</span>
+            </div>
+
+            <div class="form-group">
+              <label for="headerImageInput">Choose Image File</label>
+              <input type="file" id="headerImageInput" class="form-control" accept="image/png, image/jpeg, image/webp" />
+            </div>
+
+            <button type="button" class="btn btn-secondary" id="removeImageBtn">Reset to Default Icon</button>
+          </div>
+        </div>
+
+        <div class="submit-row" style="margin-bottom: 24px;">
+          <button type="button" class="btn btn-primary" id="saveAdminSettingsBtn">Save All Admin Settings</button>
+        </div>
+
+        <div class="card export-card">
+          <div>
+            <h2>3. Export Election Results to Excel</h2>
+            <p class="subtitle" style="margin-bottom: 0;">
+              Downloads a formatted <strong>.xlsx</strong> workbook containing the Turnout Summary and Candidate Results by Post (individual flat votes remain confidential and are excluded).
+            </p>
+          </div>
+          <button type="button" class="btn btn-success" id="exportExcelBtn">Export Results (.xlsx)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="society-footer">
+    <div class="footer-inner">
+      <div class="footer-address">
+        Plot No 101-103, Rodu Ram Nagar, Patrakar Colony, Mansarovar, Jaipur, Rajasthan. 302020
+      </div>
+      <div class="footer-email">
+        Email at: <a href="mailto:gvhrw.society.jpr@gmail.com">gvhrw.society.jpr@gmail.com</a>
+      </div>
+      <div class="footer-reg">
+        <span><span class="san-label">Sanstha Aadhaar Number (SAN):</span> 8006540008000538</span>
+        <span><span class="reg-label">Society Registration Number:</span> COOP/2024/JAIPUR/500098</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="reviewModal">
+    <div class="modal">
+      <h3>Confirm Your Ballot</h3>
+      <p class="modal-warning">Warning: Once submitted, your vote is final and cannot be changed or re-polled.</p>
+      <ul class="review-list" id="reviewList"></ul>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="closeModalBtn">Go Back</button>
+        <button type="button" class="btn btn-primary" id="confirmSubmitBtn">Confirm &amp; Lock Vote</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
