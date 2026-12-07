@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Quicksand:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=9" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -48,6 +48,7 @@
     <nav class="tabs" role="tablist">
       <button type="button" class="tab-btn active" id="tabVote">Cast Your Vote</button>
       <button type="button" class="tab-btn" id="tabResults">Live Results</button>
+      <button type="button" class="tab-btn" id="tabStatus">Voter Status</button>
       <button type="button" class="tab-btn" id="tabAdmin">Admin Access</button>
     </nav>
 
@@ -61,10 +62,20 @@
 
       <div class="card login-card" id="loginCard">
         <h2>Voter Verification</h2>
-        <p class="subtitle">Each flat is permitted to vote once. Select your flat and enter your assigned password.</p>
+        <p class="subtitle">Each flat is permitted to vote once. Filter or select your flat and enter your assigned password.</p>
         <div id="loginAlert" class="alert"></div>
 
         <form id="loginForm">
+          <div class="form-group hidden" id="loginTowerGroup">
+            <label for="loginTowerSelect" id="loginTowerLabel">Tower / Wing</label>
+            <select id="loginTowerSelect" class="form-control">
+              <option value="all">All Towers / Wings</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="flatSearchInput">Quick Filter Flat / Name (Optional)</label>
+            <input type="text" id="flatSearchInput" class="form-control" placeholder="Type flat no. or member name to filter..." autocomplete="off" />
+          </div>
           <div class="form-group">
             <label for="flatSelect">Flat Number</label>
             <select id="flatSelect" class="form-control" required>
@@ -83,10 +94,10 @@
         <div class="voter-banner">
           <div>
             <strong id="voterIdentity">Flat —</strong>
-            <div class="banner-sub">Select one candidate for each of the 7 committee posts.</div>
+            <div class="banner-sub" id="ballotSubtitle">Select one candidate for each post.</div>
           </div>
           <div class="banner-actions">
-            <span id="progressText" class="progress-text">0 / 7 Selected</span>
+            <span id="progressText" class="progress-text">0 / 0 Selected</span>
             <button type="button" class="btn btn-secondary" id="logoutBtn">Cancel</button>
           </div>
         </div>
@@ -139,7 +150,101 @@
       <div id="resultsGrid" class="results-grid"></div>
     </section>
 
-    <!-- TAB 3: ADMIN ACCESS -->
+    <!-- TAB 3: VOTER PARTICIPATION STATUS (SECRET BALLOT) -->
+    <section id="statusSection" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Flats</div>
+          <div class="kpi-value" id="statusKpiTotal">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Voted (Total)</div>
+          <div class="kpi-value kpi-success" id="statusKpiVoted">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Voted Online</div>
+          <div class="kpi-value kpi-online" id="statusKpiOnline">—</div>
+        </div>
+        <div class="kpi-card" id="statusKpiOfflineCard">
+          <div class="kpi-label">Voted Offline</div>
+          <div class="kpi-value kpi-offline" id="statusKpiOffline">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Not Yet Voted</div>
+          <div class="kpi-value kpi-brand" id="statusKpiPending">—</div>
+        </div>
+      </div>
+
+      <div class="results-toolbar">
+        <div>
+          <h2>Voter Participation List</h2>
+          <p class="banner-sub">Shows who has cast their vote and the casting source only. Candidate choices remain strictly confidential.</p>
+        </div>
+        <div class="banner-actions">
+          <span id="statusSyncStatus" class="banner-sub">Auto-refresh: waiting...</span>
+          <button type="button" class="btn btn-secondary" id="statusRefreshBtn">Refresh</button>
+        </div>
+      </div>
+
+      <div class="status-filter-bar">
+        <select id="statusTowerFilter" class="form-control status-tower-select hidden">
+          <option value="all">All Towers / Wings</option>
+        </select>
+        <input type="text" id="statusSearchInput" class="form-control" placeholder="Search by flat number or resident name..." autocomplete="off" />
+        <select id="statusSourceFilter" class="form-control status-source-select">
+          <option value="all">All Voted Sources</option>
+          <option value="Online">Online Only</option>
+          <option value="Offline">Offline Only</option>
+        </select>
+      </div>
+
+      <div class="voter-status-grid">
+        <div class="card status-list-card">
+          <div class="status-card-header">
+            <h3>Votes Cast</h3>
+            <span class="status-count-pill voted" id="votedCountBadge">0</span>
+          </div>
+          <div class="status-table-wrap">
+            <table class="status-table">
+              <thead>
+                <tr>
+                  <th class="tower-col hidden" data-tower-head>Tower / Wing</th>
+                  <th>Flat No.</th>
+                  <th>Member Name</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody id="votedListBody">
+                <tr><td colspan="3" class="empty-cell">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card status-list-card">
+          <div class="status-card-header">
+            <h3>Not Yet Voted</h3>
+            <span class="status-count-pill pending" id="notVotedCountBadge">0</span>
+          </div>
+          <div class="status-table-wrap">
+            <table class="status-table">
+              <thead>
+                <tr>
+                  <th class="tower-col hidden" data-tower-head>Tower / Wing</th>
+                  <th>Flat No.</th>
+                  <th>Member Name</th>
+                </tr>
+              </thead>
+              <tbody id="notVotedListBody">
+                <tr><td colspan="2" class="empty-cell">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ADMIN ACCESS -->
     <section id="adminSection" class="hidden">
       <div class="card login-card" id="adminLoginCard">
         <h2>Election Admin Login</h2>
@@ -166,7 +271,6 @@
 
         <div id="adminSaveAlert" class="alert"></div>
 
-        <!-- Section 1 & 2: Schedule / Voting Mode + Header Building Image -->
         <div class="admin-grid">
           <div class="card">
             <h2>1. Voting Mode &amp; Polling Schedule</h2>
@@ -184,7 +288,7 @@
                   <span>Online + Offline</span>
                 </label>
               </div>
-              <small class="field-hint">In <strong>Online Only</strong> mode, Live Results &amp; Excel show only online calculations (Offline labels/counts are hidden). Switching saves automatically.</small>
+              <small class="field-hint">In <strong>Online Only</strong> mode, Live Results, Voter Status, and Excel show only online data (Offline labels/counts are hidden). Switching saves automatically.</small>
             </div>
 
             <div class="form-group">
@@ -218,7 +322,6 @@
           </div>
         </div>
 
-        <!-- Section 3: Editable Header & Footer Content + Colors -->
         <div class="card">
           <h2>3. Header &amp; Footer Content &amp; Text Colors</h2>
           <p class="subtitle">Customize the society name, subtitle, footer details, and text colors displayed across the portal.</p>
@@ -280,16 +383,23 @@
           </div>
         </div>
 
-        <!-- Info Note when Online Only is active -->
         <div id="offlineDisabledNote" class="card offline-note-card hidden">
           <strong>Offline Voting Controls Hidden:</strong> Voting Mode is currently set to <strong>Online Only</strong>. Switch to <strong>Online + Offline</strong> above to exclude offline flats or enter manual offline vote counts.
         </div>
 
-        <!-- Section 4 & 5: Offline Voting Controls (Visible in Online + Offline mode) -->
         <div id="offlineAdminWrapper">
           <div class="card">
-            <h2>4. Offline Voting — Exclude Flat Members</h2>
+            <div class="status-card-header">
+              <h2>4. Offline Voting — Exclude Flat Members</h2>
+              <span class="status-count-pill pending" id="offlineSelectedCount">0 marked offline</span>
+            </div>
             <p class="subtitle">Check any flat member who voted offline. Their online vote will be blocked and excluded from calculations.</p>
+            <div class="offline-filter-row form-group">
+              <select id="offlineTowerFilter" class="form-control status-tower-select hidden">
+                <option value="all">All Towers / Wings</option>
+              </select>
+              <input type="text" id="offlineFlatSearchInput" class="form-control" placeholder="Search flat number or member name..." autocomplete="off" />
+            </div>
             <div id="offlineFlatsGrid" class="offline-flats-grid"></div>
           </div>
 
@@ -303,12 +413,11 @@
           </div>
         </div>
 
-        <!-- Section 6: Export Results -->
         <div class="card export-card">
           <div>
             <h2>6. Export Election Results to Excel</h2>
             <p class="subtitle" style="margin-bottom: 0;">
-              Downloads a formatted <strong>.xlsx</strong> workbook matching your selected Voting Mode (individual flat votes remain confidential and are excluded).
+              Downloads a formatted <strong>.xlsx</strong> workbook with Candidate Results and Voter Participation (individual candidate choices remain confidential and are never exported).
             </p>
           </div>
           <button type="button" class="btn btn-success" id="exportExcelBtn">Export Results (.xlsx)</button>
@@ -344,6 +453,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=7"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>
