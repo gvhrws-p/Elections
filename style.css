@@ -422,7 +422,19 @@ body {
 .footer-reg { font-size: clamp(0.75rem, 1.15vw, 0.88rem); margin-top: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; }
 .footer-reg .san-label { font-style: italic; font-weight: 600; }
 .footer-reg .reg-label { font-weight: 700; }
+.result-counts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  line-height: 1.25;
+}
 
+.vote-split {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 500;
+}
 .hidden { display: none !important; }
 
 @media (max-width: 640px) {
