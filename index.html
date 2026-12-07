@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Quicksand:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -163,7 +163,6 @@
 
         <div id="adminSaveAlert" class="alert"></div>
 
-        <!-- Schedule & Header Image -->
         <div class="admin-grid">
           <div class="card">
             <h2>1. Polling Schedule &amp; WhatsApp Triggers</h2>
@@ -204,7 +203,6 @@
           <button type="button" class="btn btn-primary" id="saveAdminSettingsBtn">Save Schedule &amp; Header Image</button>
         </div>
 
-        <!-- Offline Voting Controls -->
         <div class="card">
           <h2>3. Offline Voting — Exclude Flat Members</h2>
           <p class="subtitle">Check any flat member who voted offline. Their online vote will be blocked and excluded from calculations.</p>
@@ -213,19 +211,18 @@
 
         <div class="card">
           <h2>4. Offline Vote Counts — Manual Entry</h2>
-          <p class="subtitle">Enter the number of offline votes received by each candidate. These are added automatically to the live results.</p>
+          <p class="subtitle">Enter the number of offline votes received by each candidate. These are displayed separately and added to totals.</p>
           <div id="offlineCountsGrid" class="offline-counts-grid"></div>
           <div class="submit-row" style="margin-top: 18px;">
             <button type="button" class="btn btn-primary" id="saveOfflineBtn">Save Offline Voters &amp; Counts</button>
           </div>
         </div>
 
-        <!-- Export Results -->
         <div class="card export-card">
           <div>
             <h2>5. Export Election Results to Excel</h2>
             <p class="subtitle" style="margin-bottom: 0;">
-              Downloads a formatted <strong>.xlsx</strong> workbook containing the Turnout Summary and Combined Candidate Results (individual flat votes remain confidential and are excluded).
+              Downloads a formatted <strong>.xlsx</strong> workbook containing Turnout Summary and Online/Offline/Total Candidate Results (individual flat votes remain confidential and are excluded).
             </p>
           </div>
           <button type="button" class="btn btn-success" id="exportExcelBtn">Export Results (.xlsx)</button>
@@ -261,6 +258,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
