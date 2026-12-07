@@ -35,8 +35,14 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('pollEndInput').value = '';
   });
 
-  document.getElementById('modeOnlineOnly').addEventListener('change', () => toggleOfflineAdminSections('online'));
-  document.getElementById('modeOnlineOffline').addEventListener('change', () => toggleOfflineAdminSections('online_offline'));
+ document.getElementById('modeOnlineOnly').addEventListener('change', () => {
+  toggleOfflineAdminSections('online');
+  saveAdminSettings();
+});
+document.getElementById('modeOnlineOffline').addEventListener('change', () => {
+  toggleOfflineAdminSections('online_offline');
+  saveAdminSettings();
+});
 
   document.getElementById('editFooterTextColor').addEventListener('input', (e) => {
     document.getElementById('footerColorHex').textContent = e.target.value.toUpperCase();
