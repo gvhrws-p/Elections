@@ -2,7 +2,7 @@
  * Golden Valley Heights RWS — Complete Frontend Logic
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwp_qdycDPaCuoRu5n--qo6HX9W8anS8Ge_zUSn-phkH6r-HkKlbOxLEGpYEWXYJIJh/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycby5Vs4FMEA-Wai6_OGMF9HrHCUB6jqXcTKUipQ0sFu14XcqCQy5HkJTvqme5PmkUnab/exec';
 
 let appData = null;
 let activeVoter = null;
@@ -10,6 +10,7 @@ let selections = {};
 
 let adminPasswordSession = '';
 let pendingHeaderImage = '';
+let currentVotingMode = 'online_offline';
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('tabVote').addEventListener('click', () => switchTab('vote'));
@@ -33,6 +34,21 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('pollStartInput').value = '';
     document.getElementById('pollEndInput').value = '';
   });
+
+  document.getElementById('modeOnlineOnly').addEventListener('change', () => toggleOfflineAdminSections('online'));
+  document.getElementById('modeOnlineOffline').addEventListener('change', () => toggleOfflineAdminSections('online_offline'));
+
+  document.getElementById('editFooterTextColor').addEventListener('input', (e) => {
+    document.getElementById('footerColorHex').textContent = e.target.value.toUpperCase();
+  });
+
+  document.getElementById('resetColorsBtn').addEventListener('click', () => {
+    document.getElementById('editHeaderTitleColor').value = '#C25913';
+    document.getElementById('editHeaderSubtitleColor').value = '#000000';
+    document.getElementById('editFooterTextColor').value = '#000000';
+    document.getElementById('footerColorHex').textContent = '#000000';
+  });
+
   document.getElementById('saveAdminSettingsBtn').addEventListener('click', saveAdminSettings);
   document.getElementById('saveOfflineBtn').addEventListener('click', saveOfflineControls);
   document.getElementById('exportExcelBtn').addEventListener('click', exportResultsToExcel);
@@ -89,12 +105,79 @@ async function loadInitialData() {
       return;
     }
     appData = data;
+    currentVotingMode = data.votingMode || (data.settings && data.settings.votingMode) || 'online_offline';
     populateFlatDropdown(data.flats);
-    applyHeaderImage(data.settings && data.settings.headerImage);
+    applyBranding(data.settings);
     applyPollStatus(data.pollStatus);
-    renderResults(data.results, data.summary);
+    renderResults(data.results, data.summary, currentVotingMode);
   } catch (err) {
     showAlert('loginAlert', 'Could not connect to Google Sheet API: ' + err.message, 'error');
+  }
+}
+
+/* ==================== BRANDING & APPEARANCE ==================== */
+
+function applyBranding(settings) {
+  if (!settings) return;
+  applyHeaderImage(settings.headerImage);
+
+  const titleEl = document.getElementById('headerTitleText');
+  const subEl = document.getElementById('headerSubtitleText');
+  const portalEl = document.getElementById('portalTitleText');
+
+  if (settings.headerTitle !== undefined) {
+    titleEl.textContent = settings.headerTitle || 'GOLDEN VALLEY HEIGHTS';
+    document.title = `${titleEl.textContent} — Election Portal`;
+  }
+  if (settings.headerTitleColor) {
+    titleEl.style.color = settings.headerTitleColor;
+  }
+
+  if (settings.headerSubtitle !== undefined) {
+    subEl.textContent = settings.headerSubtitle;
+    subEl.classList.toggle('hidden', !settings.headerSubtitle);
+  }
+  if (settings.headerSubtitleColor) {
+    subEl.style.color = settings.headerSubtitleColor;
+  }
+
+  if (settings.portalTitle !== undefined) {
+    portalEl.textContent = settings.portalTitle || 'Committee Election & Live Polling Portal';
+  }
+
+  const footerInner = document.getElementById('footerInner');
+  const addrEl = document.getElementById('footerAddressText');
+  const emailRow = document.getElementById('footerEmailRow');
+  const emailLink = document.getElementById('footerEmailLink');
+  const sanWrap = document.getElementById('footerSanWrap');
+  const sanText = document.getElementById('footerSanText');
+  const regWrap = document.getElementById('footerRegWrap');
+  const regText = document.getElementById('footerRegText');
+
+  if (settings.footerTextColor) {
+    footerInner.style.color = settings.footerTextColor;
+    footerInner.style.borderTopColor = settings.footerTextColor;
+  }
+
+  if (settings.footerAddress !== undefined) {
+    addrEl.textContent = settings.footerAddress;
+    addrEl.classList.toggle('hidden', !settings.footerAddress);
+  }
+
+  if (settings.footerEmail !== undefined) {
+    emailLink.textContent = settings.footerEmail;
+    emailLink.href = settings.footerEmail ? `mailto:${settings.footerEmail}` : '#';
+    emailRow.classList.toggle('hidden', !settings.footerEmail);
+  }
+
+  if (settings.footerSan !== undefined) {
+    sanText.textContent = settings.footerSan;
+    sanWrap.classList.toggle('hidden', !settings.footerSan);
+  }
+
+  if (settings.footerReg !== undefined) {
+    regText.textContent = settings.footerReg;
+    regWrap.classList.toggle('hidden', !settings.footerReg);
   }
 }
 
@@ -351,7 +434,8 @@ async function confirmSubmitVote() {
     document.getElementById('ballotContainer').classList.add('hidden');
     document.getElementById('successMessage').textContent = res.message;
     document.getElementById('successCard').classList.remove('hidden');
-    renderResults(res.results, res.summary);
+    currentVotingMode = res.votingMode || currentVotingMode;
+    renderResults(res.results, res.summary, currentVotingMode);
   } catch (err) {
     closeReviewModal();
     showAlert('ballotAlert', 'Submission error: ' + err.message, 'error');
@@ -370,6 +454,12 @@ function logoutVoter() {
 }
 
 /* ==================== ADMIN PANEL & OFFLINE CONTROLS ==================== */
+
+function toggleOfflineAdminSections(mode) {
+  const isOffline = mode === 'online_offline';
+  document.getElementById('offlineAdminWrapper').classList.toggle('hidden', !isOffline);
+  document.getElementById('offlineDisabledNote').classList.toggle('hidden', isOffline);
+}
 
 async function handleAdminLogin(e) {
   e.preventDefault();
@@ -392,10 +482,30 @@ async function handleAdminLogin(e) {
     document.getElementById('adminLoginCard').classList.add('hidden');
     document.getElementById('adminDashboard').classList.remove('hidden');
 
-    document.getElementById('pollStartInput').value = isoToLocalInput(res.settings.pollStart);
-    document.getElementById('pollEndInput').value = isoToLocalInput(res.settings.pollEnd);
-    pendingHeaderImage = res.settings.headerImage || '';
+    const s = res.settings || {};
+    currentVotingMode = s.votingMode || 'online_offline';
+
+    document.getElementById('modeOnlineOnly').checked = (currentVotingMode === 'online');
+    document.getElementById('modeOnlineOffline').checked = (currentVotingMode !== 'online');
+    toggleOfflineAdminSections(currentVotingMode);
+
+    document.getElementById('pollStartInput').value = isoToLocalInput(s.pollStart);
+    document.getElementById('pollEndInput').value = isoToLocalInput(s.pollEnd);
+    pendingHeaderImage = s.headerImage || '';
     updateAdminImagePreview(pendingHeaderImage);
+
+    document.getElementById('editHeaderTitle').value = s.headerTitle || '';
+    document.getElementById('editHeaderTitleColor').value = s.headerTitleColor || '#C25913';
+    document.getElementById('editHeaderSubtitle').value = s.headerSubtitle || '';
+    document.getElementById('editHeaderSubtitleColor').value = s.headerSubtitleColor || '#000000';
+    document.getElementById('editPortalTitle').value = s.portalTitle || '';
+    document.getElementById('editFooterAddress').value = s.footerAddress || '';
+    document.getElementById('editFooterEmail').value = s.footerEmail || '';
+    document.getElementById('editFooterSan').value = s.footerSan || '';
+    document.getElementById('editFooterReg').value = s.footerReg || '';
+    const fColor = s.footerTextColor || '#000000';
+    document.getElementById('editFooterTextColor').value = fColor;
+    document.getElementById('footerColorHex').textContent = fColor.toUpperCase();
 
     const flatsList = res.flats || (appData ? appData.flats : []);
     const postsList = res.posts || (appData ? appData.posts : []);
@@ -483,7 +593,8 @@ async function saveOfflineControls() {
       return;
     }
     showAlert('adminSaveAlert', res.message, 'success');
-    renderResults(res.results, res.summary);
+    currentVotingMode = res.votingMode || currentVotingMode;
+    renderResults(res.results, res.summary, currentVotingMode);
   } catch (err) {
     showAlert('adminSaveAlert', 'Error saving offline votes: ' + err.message, 'error');
   } finally {
@@ -550,13 +661,26 @@ async function saveAdminSettings() {
   btn.disabled = true;
   btn.textContent = 'Saving...';
 
+  const selectedMode = document.getElementById('modeOnlineOnly').checked ? 'online' : 'online_offline';
+
   const payload = {
     action: 'adminSaveSettings',
     adminPassword: adminPasswordSession,
     settings: {
+      votingMode: selectedMode,
       pollStart: localInputToIso(document.getElementById('pollStartInput').value),
       pollEnd: localInputToIso(document.getElementById('pollEndInput').value),
-      headerImage: pendingHeaderImage
+      headerImage: pendingHeaderImage,
+      headerTitle: document.getElementById('editHeaderTitle').value,
+      headerTitleColor: document.getElementById('editHeaderTitleColor').value,
+      headerSubtitle: document.getElementById('editHeaderSubtitle').value,
+      headerSubtitleColor: document.getElementById('editHeaderSubtitleColor').value,
+      portalTitle: document.getElementById('editPortalTitle').value,
+      footerAddress: document.getElementById('editFooterAddress').value,
+      footerEmail: document.getElementById('editFooterEmail').value,
+      footerSan: document.getElementById('editFooterSan').value,
+      footerReg: document.getElementById('editFooterReg').value,
+      footerTextColor: document.getElementById('editFooterTextColor').value
     }
   };
 
@@ -567,14 +691,21 @@ async function saveAdminSettings() {
       return;
     }
 
+    currentVotingMode = res.votingMode || selectedMode;
+    if (appData) appData.settings = res.settings;
+
     showAlert('adminSaveAlert', res.message, 'success');
-    applyHeaderImage(res.settings.headerImage);
+    applyBranding(res.settings);
     applyPollStatus(res.pollStatus);
+    toggleOfflineAdminSections(currentVotingMode);
+    if (res.results && res.summary) {
+      renderResults(res.results, res.summary, currentVotingMode);
+    }
   } catch (err) {
     showAlert('adminSaveAlert', 'Error saving settings: ' + err.message, 'error');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Save Schedule & Header Image';
+    btn.textContent = 'Save Mode, Schedule & Appearance';
   }
 }
 
@@ -596,19 +727,27 @@ async function exportResultsToExcel() {
       return;
     }
 
+    const mode = data.votingMode || currentVotingMode || 'online_offline';
+    const isOnlineOnly = (mode === 'online');
     const wb = XLSX.utils.book_new();
 
     const summaryRows = [
-      ['Golden Valley Heights Residential Welfare Society — Election Results'],
+      [`${data.societyTitle || 'Golden Valley Heights'} — Election Results`],
       ['Exported At', data.exportedAt],
+      ['Voting Mode', isOnlineOnly ? 'Online Only' : 'Online + Offline'],
       [],
       ['Total Flats', data.summary.totalFlats],
       ['Votes Cast', data.summary.votedCount],
       ['Pending Flats', data.summary.pendingCount],
       ['Turnout (%)', `${data.summary.turnoutPercent}%`],
-      [],
-      ['Post', 'Candidate Name', 'Online Votes', 'Offline Votes', 'Total Votes', 'Vote Share (%)', 'Result Status']
+      []
     ];
+
+    if (isOnlineOnly) {
+      summaryRows.push(['Post', 'Candidate Name', 'Online Votes', 'Vote Share (%)', 'Result Status']);
+    } else {
+      summaryRows.push(['Post', 'Candidate Name', 'Online Votes', 'Offline Votes', 'Total Votes', 'Vote Share (%)', 'Result Status']);
+    }
 
     data.posts.forEach((post) => {
       const rows = [...(data.results[post] || [])].sort((a, b) => b.votes - a.votes);
@@ -617,16 +756,22 @@ async function exportResultsToExcel() {
         const onV = r.onlineVotes !== undefined ? r.onlineVotes : r.votes;
         const offV = r.offlineVotes !== undefined ? r.offlineVotes : 0;
         const pct = totalPostVotes > 0 ? Math.round((r.votes / totalPostVotes) * 100) : 0;
-        summaryRows.push([post, r.candidate, onV, offV, r.votes, `${pct}%`, r.status || '']);
+        if (isOnlineOnly) {
+          summaryRows.push([post, r.candidate, onV, `${pct}%`, r.status || '']);
+        } else {
+          summaryRows.push([post, r.candidate, onV, offV, r.votes, `${pct}%`, r.status || '']);
+        }
       });
     });
 
     const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-    wsSummary['!cols'] = [{ wch: 20 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 14 }];
+    wsSummary['!cols'] = isOnlineOnly
+      ? [{ wch: 20 }, { wch: 24 }, { wch: 15 }, { wch: 16 }, { wch: 14 }]
+      : [{ wch: 20 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 14 }];
     XLSX.utils.book_append_sheet(wb, wsSummary, 'Election Results');
 
     const dateStamp = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `GVH_Election_Results_${dateStamp}.xlsx`);
+    XLSX.writeFile(wb, `Election_Results_${dateStamp}.xlsx`);
     showAlert('adminSaveAlert', 'Confidential Election Results (.xlsx) downloaded successfully.', 'success');
   } catch (err) {
     showAlert('adminSaveAlert', 'Export error: ' + err.message, 'error');
@@ -636,7 +781,7 @@ async function exportResultsToExcel() {
   }
 }
 
-/* ==================== LIVE RESULTS (WITH PHOTOS & ONLINE/OFFLINE SPLIT) ==================== */
+/* ==================== LIVE RESULTS (MODE-AWARE) ==================== */
 
 async function refreshResults() {
   const btn = document.getElementById('refreshBtn');
@@ -646,7 +791,9 @@ async function refreshResults() {
   try {
     const data = await apiGet('results');
     if (data.ok) {
-      renderResults(data.results, data.summary);
+      currentVotingMode = data.votingMode || currentVotingMode;
+      if (data.settings) applyBranding(data.settings);
+      renderResults(data.results, data.summary, currentVotingMode);
       applyPollStatus(data.pollStatus);
     }
   } finally {
@@ -655,7 +802,10 @@ async function refreshResults() {
   }
 }
 
-function renderResults(results, summary) {
+function renderResults(results, summary, votingMode) {
+  const mode = votingMode || currentVotingMode || 'online_offline';
+  const isOnlineOnly = (mode === 'online');
+
   document.getElementById('headerTurnout').textContent =
     `Turnout: ${summary.votedCount} / ${summary.totalFlats} Flats (${summary.turnoutPercent}%)`;
 
@@ -667,7 +817,9 @@ function renderResults(results, summary) {
   const grid = document.getElementById('resultsGrid');
   grid.innerHTML = '';
 
-  appData.posts.forEach((post) => {
+  const postsList = (appData && appData.posts) ? appData.posts : Object.keys(results);
+
+  postsList.forEach((post) => {
     const rows = [...(results[post] || [])].sort((a, b) => b.votes - a.votes);
     const totalPostVotes = rows.reduce((sum, r) => sum + r.votes, 0);
 
@@ -681,11 +833,12 @@ function renderResults(results, summary) {
     rows.forEach((r) => {
       const onlineV = r.onlineVotes !== undefined ? r.onlineVotes : r.votes;
       const offlineV = r.offlineVotes !== undefined ? r.offlineVotes : 0;
-      const pct = totalPostVotes > 0 ? Math.round((r.votes / totalPostVotes) * 100) : 0;
+      const displayedTotal = isOnlineOnly ? onlineV : r.votes;
+      const pct = totalPostVotes > 0 ? Math.round((displayedTotal / totalPostVotes) * 100) : 0;
 
       let barClass = '';
-      if (r.votes > 0 && r.status === 'Leading') barClass = 'leading';
-      else if (r.votes > 0 && r.status === 'Tie') barClass = 'tie';
+      if (displayedTotal > 0 && r.status === 'Leading') barClass = 'leading';
+      else if (displayedTotal > 0 && r.status === 'Tie') barClass = 'tie';
 
       const rowDiv = document.createElement('div');
       rowDiv.className = 'result-row';
@@ -702,19 +855,27 @@ function renderResults(results, summary) {
 
       const nameWrap = document.createElement('span');
       nameWrap.textContent = r.candidate;
-      if (r.votes > 0 && r.status === 'Leading') {
+      if (displayedTotal > 0 && r.status === 'Leading') {
         nameWrap.innerHTML += '<span class="status-chip status-leading">Leading</span>';
-      } else if (r.votes > 0 && r.status === 'Tie') {
+      } else if (displayedTotal > 0 && r.status === 'Tie') {
         nameWrap.innerHTML += '<span class="status-chip status-tie">Tie</span>';
       }
       candInfo.appendChild(nameWrap);
 
       const countWrap = document.createElement('div');
       countWrap.className = 'result-counts';
-      countWrap.innerHTML = `
-        <strong>${r.votes} (${pct}%)</strong>
-        <span class="vote-split">Online: ${onlineV} &middot; Offline: ${offlineV}</span>
-      `;
+
+      if (isOnlineOnly) {
+        countWrap.innerHTML = `
+          <strong>${onlineV} (${pct}%)</strong>
+          <span class="vote-split">Online: ${onlineV}</span>
+        `;
+      } else {
+        countWrap.innerHTML = `
+          <strong>${r.votes} (${pct}%)</strong>
+          <span class="vote-split">Online: ${onlineV} &middot; Offline: ${offlineV}</span>
+        `;
+      }
 
       meta.appendChild(candInfo);
       meta.appendChild(countWrap);
