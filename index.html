@@ -7,18 +7,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Quicksand:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <header class="society-header">
     <div class="header-inner">
       <div class="header-brand">
-        <h1>GOLDEN VALLEY HEIGHTS</h1>
-        <p>Residential Welfare Society</p>
+        <h1 id="headerTitleText">GOLDEN VALLEY HEIGHTS</h1>
+        <p id="headerSubtitleText">Residential Welfare Society</p>
       </div>
       <div class="header-building">
-        <img id="headerBuildingImg" class="hidden" alt="Golden Valley Heights Building" />
+        <img id="headerBuildingImg" class="hidden" alt="Society Building" />
         <svg id="buildingFallback" style="height:86px; width:auto;" viewBox="0 0 110 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Society Building">
           <polygon points="58,8 96,26 96,94 58,94" fill="#e2e8f0" stroke="#1e293b" stroke-width="2" />
           <polygon points="14,32 58,8 58,94 14,94" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
@@ -36,7 +36,7 @@
     </div>
 
     <div class="portal-bar">
-      <div class="portal-title">Committee Election &amp; Live Polling Portal</div>
+      <div class="portal-title" id="portalTitleText">Committee Election &amp; Live Polling Portal</div>
       <div class="portal-pills">
         <div class="schedule-pill" id="headerSchedule">Checking schedule...</div>
         <div class="turnout-pill" id="headerTurnout">Loading turnout...</div>
@@ -140,7 +140,7 @@
     <section id="adminSection" class="hidden">
       <div class="card login-card" id="adminLoginCard">
         <h2>Election Admin Login</h2>
-        <p class="subtitle">Sign in to manage polling schedule, header image, offline votes, and Excel exports.</p>
+        <p class="subtitle">Sign in to manage voting mode, header/footer appearance, schedule, offline votes, and Excel exports.</p>
         <div id="adminLoginAlert" class="alert"></div>
 
         <form id="adminLoginForm">
@@ -163,10 +163,26 @@
 
         <div id="adminSaveAlert" class="alert"></div>
 
+        <!-- Section 1 & 2: Schedule / Voting Mode + Header Building Image -->
         <div class="admin-grid">
           <div class="card">
-            <h2>1. Polling Schedule &amp; WhatsApp Triggers</h2>
-            <p class="subtitle">Set start and end times. Automated WhatsApp launch &amp; reminder messages follow this schedule.</p>
+            <h2>1. Voting Mode &amp; Polling Schedule</h2>
+            <p class="subtitle">Choose whether results track Online votes only or Online + Offline combined, and set polling hours.</p>
+
+            <div class="form-group">
+              <label>Election Voting Mode</label>
+              <div class="mode-toggle-group">
+                <label class="mode-option">
+                  <input type="radio" name="votingMode" id="modeOnlineOnly" value="online" />
+                  <span>Online Only</span>
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="votingMode" id="modeOnlineOffline" value="online_offline" checked />
+                  <span>Online + Offline</span>
+                </label>
+              </div>
+              <small class="field-hint">In <strong>Online Only</strong> mode, Live Results &amp; Excel show only online calculations (Offline labels/counts are hidden).</small>
+            </div>
 
             <div class="form-group">
               <label for="pollStartInput">Polling Start Date &amp; Time</label>
@@ -199,30 +215,97 @@
           </div>
         </div>
 
-        <div class="submit-row" style="margin-bottom: 24px;">
-          <button type="button" class="btn btn-primary" id="saveAdminSettingsBtn">Save Schedule &amp; Header Image</button>
-        </div>
-
+        <!-- Section 3: Editable Header & Footer Content + Colors -->
         <div class="card">
-          <h2>3. Offline Voting — Exclude Flat Members</h2>
-          <p class="subtitle">Check any flat member who voted offline. Their online vote will be blocked and excluded from calculations.</p>
-          <div id="offlineFlatsGrid" class="offline-flats-grid"></div>
-        </div>
+          <h2>3. Header &amp; Footer Content &amp; Text Colors</h2>
+          <p class="subtitle">Customize the society name, subtitle, footer details, and text colors displayed across the portal.</p>
 
-        <div class="card">
-          <h2>4. Offline Vote Counts — Manual Entry</h2>
-          <p class="subtitle">Enter the number of offline votes received by each candidate. These are displayed separately and added to totals.</p>
-          <div id="offlineCountsGrid" class="offline-counts-grid"></div>
-          <div class="submit-row" style="margin-top: 18px;">
-            <button type="button" class="btn btn-primary" id="saveOfflineBtn">Save Offline Voters &amp; Counts</button>
+          <div class="branding-grid">
+            <div class="form-group">
+              <label for="editHeaderTitle">Header Main Title</label>
+              <div class="input-with-color">
+                <input type="text" id="editHeaderTitle" class="form-control" placeholder="GOLDEN VALLEY HEIGHTS" />
+                <input type="color" id="editHeaderTitleColor" class="color-picker" title="Header Title Text Color" value="#C25913" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="editHeaderSubtitle">Header Subtitle</label>
+              <div class="input-with-color">
+                <input type="text" id="editHeaderSubtitle" class="form-control" placeholder="Residential Welfare Society" />
+                <input type="color" id="editHeaderSubtitleColor" class="color-picker" title="Header Subtitle Text Color" value="#000000" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="editPortalTitle">Portal Sub-Bar Title</label>
+              <input type="text" id="editPortalTitle" class="form-control" placeholder="Committee Election & Live Polling Portal" />
+            </div>
+
+            <div class="form-group">
+              <label for="editFooterTextColor">Footer Text Color</label>
+              <div class="color-row">
+                <input type="color" id="editFooterTextColor" class="color-picker" title="Footer Text Color" value="#000000" />
+                <span class="color-hex-label" id="footerColorHex">#000000</span>
+              </div>
+            </div>
+
+            <div class="form-group full-span">
+              <label for="editFooterAddress">Footer Address</label>
+              <input type="text" id="editFooterAddress" class="form-control" placeholder="Society Address" />
+            </div>
+
+            <div class="form-group">
+              <label for="editFooterEmail">Footer Email</label>
+              <input type="email" id="editFooterEmail" class="form-control" placeholder="society@example.com" />
+            </div>
+
+            <div class="form-group">
+              <label for="editFooterSan">Sanstha Aadhaar Number (SAN)</label>
+              <input type="text" id="editFooterSan" class="form-control" placeholder="SAN Number" />
+            </div>
+
+            <div class="form-group">
+              <label for="editFooterReg">Society Registration Number</label>
+              <input type="text" id="editFooterReg" class="form-control" placeholder="Registration Number" />
+            </div>
+          </div>
+
+          <div class="action-bar-split">
+            <button type="button" class="btn btn-secondary" id="resetColorsBtn">Reset Default Colors</button>
+            <button type="button" class="btn btn-primary" id="saveAdminSettingsBtn">Save Mode, Schedule &amp; Appearance</button>
           </div>
         </div>
 
+        <!-- Info Note when Online Only is active -->
+        <div id="offlineDisabledNote" class="card offline-note-card hidden">
+          <strong>Offline Voting Controls Hidden:</strong> Voting Mode is currently set to <strong>Online Only</strong>. Switch to <strong>Online + Offline</strong> above to exclude offline flats or enter manual offline vote counts.
+        </div>
+
+        <!-- Section 4 & 5: Offline Voting Controls (Visible in Online + Offline mode) -->
+        <div id="offlineAdminWrapper">
+          <div class="card">
+            <h2>4. Offline Voting — Exclude Flat Members</h2>
+            <p class="subtitle">Check any flat member who voted offline. Their online vote will be blocked and excluded from calculations.</p>
+            <div id="offlineFlatsGrid" class="offline-flats-grid"></div>
+          </div>
+
+          <div class="card">
+            <h2>5. Offline Vote Counts — Manual Entry</h2>
+            <p class="subtitle">Enter the number of offline votes received by each candidate. These are displayed separately and added to totals.</p>
+            <div id="offlineCountsGrid" class="offline-counts-grid"></div>
+            <div class="submit-row" style="margin-top: 18px;">
+              <button type="button" class="btn btn-primary" id="saveOfflineBtn">Save Offline Voters &amp; Counts</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 6: Export Results -->
         <div class="card export-card">
           <div>
-            <h2>5. Export Election Results to Excel</h2>
+            <h2>6. Export Election Results to Excel</h2>
             <p class="subtitle" style="margin-bottom: 0;">
-              Downloads a formatted <strong>.xlsx</strong> workbook containing Turnout Summary and Online/Offline/Total Candidate Results (individual flat votes remain confidential and are excluded).
+              Downloads a formatted <strong>.xlsx</strong> workbook matching your selected Voting Mode (individual flat votes remain confidential and are excluded).
             </p>
           </div>
           <button type="button" class="btn btn-success" id="exportExcelBtn">Export Results (.xlsx)</button>
@@ -232,16 +315,16 @@
   </main>
 
   <footer class="society-footer">
-    <div class="footer-inner">
-      <div class="footer-address">
+    <div class="footer-inner" id="footerInner">
+      <div class="footer-address" id="footerAddressText">
         Plot No 101-103, Rodu Ram Nagar, Patrakar Colony, Mansarovar, Jaipur, Rajasthan. 302020
       </div>
-      <div class="footer-email">
-        Email at: <a href="mailto:gvhrw.society.jpr@gmail.com">gvhrw.society.jpr@gmail.com</a>
+      <div class="footer-email" id="footerEmailRow">
+        Email at: <a id="footerEmailLink" href="mailto:gvhrw.society.jpr@gmail.com">gvhrw.society.jpr@gmail.com</a>
       </div>
-      <div class="footer-reg">
-        <span><span class="san-label">Sanstha Aadhaar Number (SAN):</span> 8006540008000538</span>
-        <span><span class="reg-label">Society Registration Number:</span> COOP/2024/JAIPUR/500098</span>
+      <div class="footer-reg" id="footerRegRow">
+        <span id="footerSanWrap"><span class="san-label">Sanstha Aadhaar Number (SAN):</span> <span id="footerSanText">8006540008000538</span></span>
+        <span id="footerRegWrap"><span class="reg-label">Society Registration Number:</span> <span id="footerRegText">COOP/2024/JAIPUR/500098</span></span>
       </div>
     </div>
   </footer>
@@ -258,6 +341,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>
