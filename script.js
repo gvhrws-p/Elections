@@ -1,8 +1,8 @@
 /**
- * Golden Valley Heights RWS — Frontend Logic + Admin Panel + Offline Voting + Excel Export
+ * Golden Valley Heights RWS — Complete Frontend Logic
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzSwHHUBre33C3Z3ibcB3dDPppzbC8KUKbUOhFmwBONVoC6RNaHMMp59QaPJ3PbUmGC/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwp_qdycDPaCuoRu5n--qo6HX9W8anS8Ge_zUSn-phkH6r-HkKlbOxLEGpYEWXYJIJh/exec';
 
 let appData = null;
 let activeVoter = null;
@@ -208,6 +208,7 @@ function createCandidateAvatarNodes(candName, imgClass, fallbackClass) {
 
   return { img, avatar };
 }
+
 /* ==================== VOTER FLOW ==================== */
 
 async function handleLogin(e) {
@@ -453,6 +454,7 @@ function renderOfflineCountsUI(postsList, candsMap, savedCounts) {
     grid.appendChild(box);
   });
 }
+
 async function saveOfflineControls() {
   hideAlert('adminSaveAlert');
   const btn = document.getElementById('saveOfflineBtn');
@@ -617,9 +619,10 @@ async function exportResultsToExcel() {
         const pct = totalPostVotes > 0 ? Math.round((r.votes / totalPostVotes) * 100) : 0;
         summaryRows.push([post, r.candidate, onV, offV, r.votes, `${pct}%`, r.status || '']);
       });
+    });
 
     const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-    wsSummary['!cols'] = [{ wch: 20 }, { wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 14 }];
+    wsSummary['!cols'] = [{ wch: 20 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 14 }];
     XLSX.utils.book_append_sheet(wb, wsSummary, 'Election Results');
 
     const dateStamp = new Date().toISOString().slice(0, 10);
@@ -633,7 +636,7 @@ async function exportResultsToExcel() {
   }
 }
 
-/* ==================== LIVE RESULTS (WITH CANDIDATE PHOTOS) ==================== */
+/* ==================== LIVE RESULTS (WITH PHOTOS & ONLINE/OFFLINE SPLIT) ==================== */
 
 async function refreshResults() {
   const btn = document.getElementById('refreshBtn');
@@ -728,6 +731,7 @@ function renderResults(results, summary) {
     grid.appendChild(card);
   });
 }
+
 function showAlert(id, msg, type) {
   const el = document.getElementById(id);
   el.textContent = msg;
