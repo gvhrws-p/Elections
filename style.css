@@ -550,3 +550,16 @@ body {
   .voter-status-grid, .voter-status-grid.two-col { grid-template-columns: 1fr; }
   .status-tower-select { width: 100%; }
 }
+.btn-danger-outline {
+  background: #ffffff;
+  color: var(--danger);
+  border: 1.5px solid #fca5a5;
+}
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
