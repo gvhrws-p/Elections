@@ -2,7 +2,7 @@
  * Golden Valley Heights RWS — Complete Frontend Logic
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycby5Vs4FMEA-Wai6_OGMF9HrHCUB6jqXcTKUipQ0sFu14XcqCQy5HkJTvqme5PmkUnab/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwYMTiA1MQhd0wVF2qwjR9Ah54xI1biGk7kiCmQ8WjVmiTdaMxJJNEJ5yNGeB-dEkd6/exec';
 
 let appData = null;
 let activeVoter = null;
@@ -11,6 +11,11 @@ let selections = {};
 let adminPasswordSession = '';
 let pendingHeaderImage = '';
 let currentVotingMode = 'online_offline';
+
+const AUTO_REFRESH_MS = 3000; // 3 seconds (set to 2000 for 2 seconds)
+let resultsPollTimer = null;
+let isRefreshingResults = false;
+let lastResultsSignature = '';
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('tabVote').addEventListener('click', () => switchTab('vote'));
@@ -22,9 +27,17 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('reviewBtn').addEventListener('click', openReviewModal);
   document.getElementById('closeModalBtn').addEventListener('click', closeReviewModal);
   document.getElementById('confirmSubmitBtn').addEventListener('click', confirmSubmitVote);
-  document.getElementById('refreshBtn').addEventListener('click', refreshResults);
+  document.getElementById('refreshBtn').addEventListener('click', () => refreshResults(false));
   document.getElementById('viewResultsAfterVoteBtn').addEventListener('click', () => switchTab('results'));
   document.getElementById('bannerToResultsBtn').addEventListener('click', () => switchTab('results'));
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopResultsAutoRefresh();
+    } else if (isResultsTabActive() && appData) {
+      refreshResults(true);
+    }
+  });
 
   document.getElementById('adminLoginForm').addEventListener('submit', handleAdminLogin);
   document.getElementById('adminLogoutBtn').addEventListener('click', handleAdminLogout);
@@ -35,14 +48,14 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('pollEndInput').value = '';
   });
 
- document.getElementById('modeOnlineOnly').addEventListener('change', () => {
-  toggleOfflineAdminSections('online');
-  saveAdminSettings();
-});
-document.getElementById('modeOnlineOffline').addEventListener('change', () => {
-  toggleOfflineAdminSections('online_offline');
-  saveAdminSettings();
-});
+  document.getElementById('modeOnlineOnly').addEventListener('change', () => {
+    toggleOfflineAdminSections('online');
+    saveAdminSettings();
+  });
+  document.getElementById('modeOnlineOffline').addEventListener('change', () => {
+    toggleOfflineAdminSections('online_offline');
+    saveAdminSettings();
+  });
 
   document.getElementById('editFooterTextColor').addEventListener('input', (e) => {
     document.getElementById('footerColorHex').textContent = e.target.value.toUpperCase();
@@ -116,6 +129,13 @@ async function loadInitialData() {
     applyBranding(data.settings);
     applyPollStatus(data.pollStatus);
     renderResults(data.results, data.summary, currentVotingMode);
+    lastResultsSignature = JSON.stringify({
+      results: data.results,
+      summary: data.summary,
+      votingMode: currentVotingMode,
+      pollStatus: data.pollStatus,
+      settings: data.settings
+    });
   } catch (err) {
     showAlert('loginAlert', 'Could not connect to Google Sheet API: ' + err.message, 'error');
   }
@@ -236,6 +256,27 @@ function populateFlatDropdown(flats) {
   });
 }
 
+/* ==================== TAB SWITCHING & AUTO-REFRESH ==================== */
+
+function isResultsTabActive() {
+  return !document.getElementById('resultsSection').classList.contains('hidden');
+}
+
+function startResultsAutoRefresh() {
+  stopResultsAutoRefresh();
+  if (!isResultsTabActive() || document.hidden || !appData) return;
+  resultsPollTimer = setTimeout(() => {
+    refreshResults(true);
+  }, AUTO_REFRESH_MS);
+}
+
+function stopResultsAutoRefresh() {
+  if (resultsPollTimer) {
+    clearTimeout(resultsPollTimer);
+    resultsPollTimer = null;
+  }
+}
+
 function switchTab(tab) {
   document.getElementById('tabVote').classList.toggle('active', tab === 'vote');
   document.getElementById('tabResults').classList.toggle('active', tab === 'results');
@@ -245,7 +286,11 @@ function switchTab(tab) {
   document.getElementById('resultsSection').classList.toggle('hidden', tab !== 'results');
   document.getElementById('adminSection').classList.toggle('hidden', tab !== 'admin');
 
-  if (tab === 'results' && appData) refreshResults();
+  if (tab === 'results' && appData) {
+    refreshResults(false);
+  } else {
+    stopResultsAutoRefresh();
+  }
 }
 
 /* ==================== CANDIDATE PHOTO HELPERS ==================== */
@@ -441,6 +486,7 @@ async function confirmSubmitVote() {
     document.getElementById('successMessage').textContent = res.message;
     document.getElementById('successCard').classList.remove('hidden');
     currentVotingMode = res.votingMode || currentVotingMode;
+    lastResultsSignature = '';
     renderResults(res.results, res.summary, currentVotingMode);
   } catch (err) {
     closeReviewModal();
@@ -600,6 +646,7 @@ async function saveOfflineControls() {
     }
     showAlert('adminSaveAlert', res.message, 'success');
     currentVotingMode = res.votingMode || currentVotingMode;
+    lastResultsSignature = '';
     renderResults(res.results, res.summary, currentVotingMode);
   } catch (err) {
     showAlert('adminSaveAlert', 'Error saving offline votes: ' + err.message, 'error');
@@ -662,6 +709,7 @@ function updateAdminImagePreview(dataUrl) {
 }
 
 async function saveAdminSettings() {
+  if (!adminPasswordSession) return;
   hideAlert('adminSaveAlert');
   const btn = document.getElementById('saveAdminSettingsBtn');
   btn.disabled = true;
@@ -699,6 +747,7 @@ async function saveAdminSettings() {
 
     currentVotingMode = res.votingMode || selectedMode;
     if (appData) appData.settings = res.settings;
+    lastResultsSignature = '';
 
     showAlert('adminSaveAlert', res.message, 'success');
     applyBranding(res.settings);
@@ -757,11 +806,12 @@ async function exportResultsToExcel() {
 
     data.posts.forEach((post) => {
       const rows = [...(data.results[post] || [])].sort((a, b) => b.votes - a.votes);
-      const totalPostVotes = rows.reduce((sum, r) => sum + r.votes, 0);
+      const totalPostVotes = rows.reduce((sum, r) => sum + (isOnlineOnly ? (r.onlineVotes ?? r.votes) : r.votes), 0);
       rows.forEach((r) => {
         const onV = r.onlineVotes !== undefined ? r.onlineVotes : r.votes;
         const offV = r.offlineVotes !== undefined ? r.offlineVotes : 0;
-        const pct = totalPostVotes > 0 ? Math.round((r.votes / totalPostVotes) * 100) : 0;
+        const valForPct = isOnlineOnly ? onV : r.votes;
+        const pct = totalPostVotes > 0 ? Math.round((valForPct / totalPostVotes) * 100) : 0;
         if (isOnlineOnly) {
           summaryRows.push([post, r.candidate, onV, `${pct}%`, r.status || '']);
         } else {
@@ -787,24 +837,50 @@ async function exportResultsToExcel() {
   }
 }
 
-/* ==================== LIVE RESULTS (MODE-AWARE) ==================== */
+/* ==================== LIVE RESULTS (AUTO-REFRESH + MODE-AWARE) ==================== */
 
-async function refreshResults() {
+async function refreshResults(isAuto = false) {
+  if (isRefreshingResults) return;
+  isRefreshingResults = true;
+  stopResultsAutoRefresh();
+
   const btn = document.getElementById('refreshBtn');
-  btn.disabled = true;
-  btn.textContent = 'Refreshing...';
+  if (!isAuto && btn) {
+    btn.disabled = true;
+    btn.textContent = 'Refreshing...';
+  }
 
   try {
     const data = await apiGet('results');
     if (data.ok) {
-      currentVotingMode = data.votingMode || currentVotingMode;
-      if (data.settings) applyBranding(data.settings);
-      renderResults(data.results, data.summary, currentVotingMode);
-      applyPollStatus(data.pollStatus);
+      const nextMode = data.votingMode || currentVotingMode;
+      const signature = JSON.stringify({
+        results: data.results,
+        summary: data.summary,
+        votingMode: nextMode,
+        pollStatus: data.pollStatus,
+        settings: data.settings
+      });
+
+      if (!isAuto || signature !== lastResultsSignature) {
+        lastResultsSignature = signature;
+        currentVotingMode = nextMode;
+        if (data.settings) applyBranding(data.settings);
+        renderResults(data.results, data.summary, currentVotingMode);
+        applyPollStatus(data.pollStatus);
+      }
     }
+  } catch (err) {
+    if (!isAuto) console.error('Refresh error:', err);
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'Refresh Results';
+    isRefreshingResults = false;
+    if (!isAuto && btn) {
+      btn.disabled = false;
+      btn.textContent = 'Refresh Results';
+    }
+    if (isResultsTabActive() && !document.hidden) {
+      startResultsAutoRefresh();
+    }
   }
 }
 
@@ -826,8 +902,15 @@ function renderResults(results, summary, votingMode) {
   const postsList = (appData && appData.posts) ? appData.posts : Object.keys(results);
 
   postsList.forEach((post) => {
-    const rows = [...(results[post] || [])].sort((a, b) => b.votes - a.votes);
-    const totalPostVotes = rows.reduce((sum, r) => sum + r.votes, 0);
+    const rows = [...(results[post] || [])].sort((a, b) => {
+      const aVal = isOnlineOnly ? (a.onlineVotes !== undefined ? a.onlineVotes : a.votes) : a.votes;
+      const bVal = isOnlineOnly ? (b.onlineVotes !== undefined ? b.onlineVotes : b.votes) : b.votes;
+      return bVal - aVal;
+    });
+    const totalPostVotes = rows.reduce((sum, r) => {
+      const val = isOnlineOnly ? (r.onlineVotes !== undefined ? r.onlineVotes : r.votes) : r.votes;
+      return sum + val;
+    }, 0);
 
     const card = document.createElement('div');
     card.className = 'card result-card';
