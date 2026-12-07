@@ -1,8 +1,11 @@
 /**
- * Golden Valley Heights RWS — Complete Scalable Election Portal Logic (With Tower / Wing Support)
+ * Golden Valley Heights RWS — Complete Scalable Election Portal Logic
+ * Features: Sheet1!K1 "Live" Switch, Separated Online/Offline Voter Status, Tower/Wing Filters, Auto-Refresh
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycbyi945hDBDN8q1heXDuMlMYLG-RunX90ty7_Jj1YhBnJsnJOEAekg5kRuKh_pxBVl9S/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbw7Go1k9tfpAICVAMXctR4tYFOA15grxJoOB9tTECqLEamteKyQC6p9kD47l1dccV7o/exec';
+
+const DEFAULT_OFFLINE_MESSAGE = "NO ELECTIONS ARE CONDUCTED in the near future. That's why the site is not LIVE";
 
 let appData = null;
 let activeVoter = null;
@@ -45,9 +48,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
   });
   document.getElementById('statusSearchInput').addEventListener('input', () => {
-    if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
-  });
-  document.getElementById('statusSourceFilter').addEventListener('change', () => {
     if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
   });
 
@@ -95,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('exportExcelBtn').addEventListener('click', exportResultsToExcel);
 
   if (!API_URL || API_URL.includes('PASTE_YOUR_GOOGLE_APPS_SCRIPT')) {
+    showPortalApp();
     showAlert('loginAlert', 'Setup required: Open script.js and paste your deployed Google Apps Script Web App URL into API_URL.', 'error');
     document.getElementById('headerTurnout').textContent = 'API URL not configured';
     document.getElementById('headerSchedule').textContent = 'Not connected';
@@ -103,6 +104,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   loadInitialData();
 });
+
+/* ==================== MASTER K1 LIVE / OFFLINE GATE ==================== */
+
+function showSiteOffline(message) {
+  stopResultsAutoRefresh();
+  document.getElementById('siteLoadingScreen').classList.add('hidden');
+  document.getElementById('portalApp').classList.add('hidden');
+  document.getElementById('siteOfflineMessage').textContent = message || DEFAULT_OFFLINE_MESSAGE;
+  document.getElementById('siteOfflineScreen').classList.remove('hidden');
+  document.title = 'Site Not Live';
+}
+
+function showPortalApp() {
+  document.getElementById('siteLoadingScreen').classList.add('hidden');
+  document.getElementById('siteOfflineScreen').classList.add('hidden');
+  document.getElementById('portalApp').classList.remove('hidden');
+}
 
 async function apiGet(action) {
   const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
@@ -146,10 +164,18 @@ function formatFlatLabel(tower, flatNo) {
 async function loadInitialData() {
   try {
     const data = await apiGet('init');
+    if (data.siteLive === false) {
+      showSiteOffline(data.offlineMessage || data.message);
+      return;
+    }
+
+    showPortalApp();
+
     if (!data.ok) {
       showAlert('loginAlert', data.message || 'Failed to load election data.', 'error');
       return;
     }
+
     appData = data;
     currentVotingMode = data.votingMode || (data.settings && data.settings.votingMode) || 'online_offline';
     latestVoterStatus = data.voterStatus || null;
@@ -174,6 +200,7 @@ async function loadInitialData() {
     updateLiveSyncStatus('ok');
     if (isLiveViewActive()) startResultsAutoRefresh();
   } catch (err) {
+    showPortalApp();
     showAlert('loginAlert', 'Could not connect to Google Sheet API: ' + err.message, 'error');
   }
 }
@@ -357,6 +384,8 @@ function handleLoginFlatFilters() {
 /* ==================== TAB SWITCHING & AUTO-REFRESH ==================== */
 
 function isLiveViewActive() {
+  const appVisible = !document.getElementById('portalApp').classList.contains('hidden');
+  if (!appVisible) return false;
   const resultsOpen = !document.getElementById('resultsSection').classList.contains('hidden');
   const statusOpen = !document.getElementById('statusSection').classList.contains('hidden');
   return resultsOpen || statusOpen;
@@ -475,6 +504,10 @@ async function handleLogin(e) {
 
   try {
     const res = await apiPost({ action: 'verify', flatNo: flatKey, password });
+    if (res.siteLive === false) {
+      showSiteOffline(res.message);
+      return;
+    }
     if (!res.ok) {
       showAlert('loginAlert', res.message, 'error');
       return;
@@ -599,6 +632,11 @@ async function confirmSubmitVote() {
 
     closeReviewModal();
 
+    if (res.siteLive === false) {
+      showSiteOffline(res.message);
+      return;
+    }
+
     if (!res.ok) {
       showAlert('ballotAlert', res.message, 'error');
       return;
@@ -635,7 +673,28 @@ function logoutVoter() {
   document.getElementById('loginCard').classList.remove('hidden');
 }
 
-/* ==================== VOTER PARTICIPATION STATUS PAGE ==================== */
+/* ==================== VOTER PARTICIPATION STATUS (SEPARATE ONLINE / OFFLINE COLUMNS) ==================== */
+
+function renderStatusRows(tbodyId, rows, hasTowers, emptyText) {
+  const tbody = document.getElementById(tbodyId);
+  const colSpan = hasTowers ? 3 : 2;
+  if (!rows || rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-cell">${escapeHtml(emptyText)}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map((item) => {
+    const towerCell = hasTowers
+      ? `<td><span class="tower-tag">${escapeHtml(item.tower || '—')}</span></td>`
+      : '';
+    return `
+      <tr>
+        ${towerCell}
+        <td><strong>Flat ${escapeHtml(item.flatNo)}</strong></td>
+        <td>${escapeHtml(item.memberName)}</td>
+      </tr>
+    `;
+  }).join('');
+}
 
 function renderVoterStatus(voterStatus, votingMode) {
   if (!voterStatus) return;
@@ -643,94 +702,59 @@ function renderVoterStatus(voterStatus, votingMode) {
   const isOnlineOnly = (mode === 'online');
   const hasTowers = availableTowers.length > 0;
 
-  // Hide Offline KPI & source filter when Online Only mode is active
+  // Toggle Offline KPI card, Offline table column, and grid column count
   document.getElementById('statusKpiOfflineCard').classList.toggle('hidden', isOnlineOnly);
-  const sourceFilterEl = document.getElementById('statusSourceFilter');
-  sourceFilterEl.classList.toggle('hidden', isOnlineOnly);
-  if (isOnlineOnly) sourceFilterEl.value = 'all';
+  document.getElementById('offlineVotedCard').classList.toggle('hidden', isOnlineOnly);
+  document.getElementById('voterStatusGrid').classList.toggle('two-col', isOnlineOnly);
 
   const towerVal = hasTowers ? (document.getElementById('statusTowerFilter').value || 'all') : 'all';
   const searchVal = (document.getElementById('statusSearchInput').value || '').trim().toLowerCase();
-  const sourceVal = isOnlineOnly ? 'all' : sourceFilterEl.value;
 
-  const allVoted = voterStatus.voted || [];
-  const allNotVoted = voterStatus.notVoted || [];
+  const allOnline = voterStatus.onlineVoted || [];
+  const allOffline = isOnlineOnly ? [] : (voterStatus.offlineVoted || []);
+  const allPending = voterStatus.notVoted || [];
 
-  // Scope KPIs to selected Tower/Wing when filtered, otherwise whole society
-  const towerScopedVoted = towerVal === 'all' ? allVoted : allVoted.filter((x) => String(x.tower || '') === towerVal);
-  const towerScopedPending = towerVal === 'all' ? allNotVoted : allNotVoted.filter((x) => String(x.tower || '') === towerVal);
-
-  const onlineInScope = towerScopedVoted.filter((x) => x.source === 'Online').length;
-  const offlineInScope = towerScopedVoted.filter((x) => x.source === 'Offline').length;
-
-  document.getElementById('statusKpiTotal').textContent = towerScopedVoted.length + towerScopedPending.length;
-  document.getElementById('statusKpiVoted').textContent = towerScopedVoted.length;
-  document.getElementById('statusKpiOnline').textContent = onlineInScope;
-  document.getElementById('statusKpiOffline').textContent = offlineInScope;
-  document.getElementById('statusKpiPending').textContent = towerScopedPending.length;
-
-  const filteredVoted = towerScopedVoted.filter((item) => {
-    if (sourceVal !== 'all' && item.source !== sourceVal) return false;
-    if (!searchVal) return true;
-    return String(item.flatNo).toLowerCase().includes(searchVal) ||
+  const filterByTower = (list) => (towerVal === 'all' ? list : list.filter((x) => String(x.tower || '') === towerVal));
+  const filterBySearch = (list) => {
+    if (!searchVal) return list;
+    return list.filter((item) =>
+      String(item.flatNo).toLowerCase().includes(searchVal) ||
       String(item.memberName).toLowerCase().includes(searchVal) ||
-      String(item.tower || '').toLowerCase().includes(searchVal);
-  });
+      String(item.tower || '').toLowerCase().includes(searchVal)
+    );
+  };
 
-  const filteredPending = towerScopedPending.filter((item) => {
-    if (!searchVal) return true;
-    return String(item.flatNo).toLowerCase().includes(searchVal) ||
-      String(item.memberName).toLowerCase().includes(searchVal) ||
-      String(item.tower || '').toLowerCase().includes(searchVal);
-  });
+  const scopedOnline = filterByTower(allOnline);
+  const scopedOffline = filterByTower(allOffline);
+  const scopedPending = filterByTower(allPending);
 
-  const isFilteredVoted = searchVal || sourceVal !== 'all' || towerVal !== 'all';
-  const isFilteredPending = searchVal || towerVal !== 'all';
+  document.getElementById('statusKpiTotal').textContent = scopedOnline.length + scopedOffline.length + scopedPending.length;
+  document.getElementById('statusKpiVoted').textContent = scopedOnline.length + scopedOffline.length;
+  document.getElementById('statusKpiOnline').textContent = scopedOnline.length;
+  document.getElementById('statusKpiOffline').textContent = scopedOffline.length;
+  document.getElementById('statusKpiPending').textContent = scopedPending.length;
 
-  document.getElementById('votedCountBadge').textContent = isFilteredVoted
-    ? `${filteredVoted.length} / ${allVoted.length}`
-    : `${allVoted.length}`;
+  const filteredOnline = filterBySearch(scopedOnline);
+  const filteredOffline = filterBySearch(scopedOffline);
+  const filteredPending = filterBySearch(scopedPending);
 
-  document.getElementById('notVotedCountBadge').textContent = isFilteredPending
-    ? `${filteredPending.length} / ${allNotVoted.length}`
-    : `${allNotVoted.length}`;
+  const isFiltered = Boolean(searchVal || towerVal !== 'all');
 
-  const votedColSpan = hasTowers ? 4 : 3;
-  const pendingColSpan = hasTowers ? 3 : 2;
+  document.getElementById('onlineVotedCountBadge').textContent = isFiltered
+    ? `${filteredOnline.length} / ${allOnline.length}`
+    : `${allOnline.length}`;
 
-  const votedBody = document.getElementById('votedListBody');
-  if (filteredVoted.length === 0) {
-    votedBody.innerHTML = `<tr><td colspan="${votedColSpan}" class="empty-cell">No matching voters have cast a vote yet.</td></tr>`;
-  } else {
-    votedBody.innerHTML = filteredVoted.map((item) => {
-      const badgeClass = item.source === 'Offline' ? 'source-offline' : 'source-online';
-      const towerCell = hasTowers ? `<td><span class="tower-tag">${escapeHtml(item.tower || '—')}</span></td>` : '';
-      return `
-        <tr>
-          ${towerCell}
-          <td><strong>Flat ${escapeHtml(item.flatNo)}</strong></td>
-          <td>${escapeHtml(item.memberName)}</td>
-          <td><span class="source-badge ${badgeClass}">${escapeHtml(item.source)}</span></td>
-        </tr>
-      `;
-    }).join('');
-  }
+  document.getElementById('offlineVotedCountBadge').textContent = isFiltered
+    ? `${filteredOffline.length} / ${allOffline.length}`
+    : `${allOffline.length}`;
 
-  const pendingBody = document.getElementById('notVotedListBody');
-  if (filteredPending.length === 0) {
-    pendingBody.innerHTML = `<tr><td colspan="${pendingColSpan}" class="empty-cell">No pending flats matching your filter.</td></tr>`;
-  } else {
-    pendingBody.innerHTML = filteredPending.map((item) => {
-      const towerCell = hasTowers ? `<td><span class="tower-tag">${escapeHtml(item.tower || '—')}</span></td>` : '';
-      return `
-        <tr>
-          ${towerCell}
-          <td><strong>Flat ${escapeHtml(item.flatNo)}</strong></td>
-          <td>${escapeHtml(item.memberName)}</td>
-        </tr>
-      `;
-    }).join('');
-  }
+  document.getElementById('notVotedCountBadge').textContent = isFiltered
+    ? `${filteredPending.length} / ${allPending.length}`
+    : `${allPending.length}`;
+
+  renderStatusRows('onlineVotedListBody', filteredOnline, hasTowers, 'No online votes yet.');
+  renderStatusRows('offlineVotedListBody', filteredOffline, hasTowers, 'No offline votes marked.');
+  renderStatusRows('notVotedListBody', filteredPending, hasTowers, 'No pending flats matching your filter.');
 }
 
 /* ==================== ADMIN PANEL & OFFLINE CONTROLS ==================== */
@@ -771,6 +795,10 @@ async function handleAdminLogin(e) {
 
   try {
     const res = await apiPost({ action: 'adminLogin', adminPassword: pwd });
+    if (res.siteLive === false) {
+      showSiteOffline(res.message);
+      return;
+    }
     if (!res.ok) {
       showAlert('adminLoginAlert', res.message, 'error');
       return;
@@ -898,6 +926,10 @@ async function saveOfflineControls() {
       offlineFlats,
       offlineCounts
     });
+    if (res.siteLive === false) {
+      showSiteOffline(res.message);
+      return;
+    }
     if (!res.ok) {
       showAlert('adminSaveAlert', res.message, 'error');
       return;
@@ -1001,6 +1033,10 @@ async function saveAdminSettings() {
 
   try {
     const res = await apiPost(payload);
+    if (res.siteLive === false) {
+      showSiteOffline(res.message);
+      return;
+    }
     if (!res.ok) {
       showAlert('adminSaveAlert', res.message, 'error');
       return;
@@ -1041,6 +1077,10 @@ async function exportResultsToExcel() {
 
   try {
     const data = await apiPost({ action: 'adminExport', adminPassword: adminPasswordSession });
+    if (data.siteLive === false) {
+      showSiteOffline(data.message);
+      return;
+    }
     if (!data.ok) {
       showAlert('adminSaveAlert', data.message || 'Export failed.', 'error');
       return;
@@ -1093,7 +1133,7 @@ async function exportResultsToExcel() {
       : [{ wch: 20 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 14 }];
     XLSX.utils.book_append_sheet(wb, wsSummary, 'Election Results');
 
-    // Sheet 2: Confidential Voter Participation (NO candidate choices)
+    // Sheet 2: Confidential Voter Participation (Separated Online, Offline, Pending; NO candidate choices)
     if (data.voterStatus) {
       const partRows = [
         ['Voter Participation Log (Candidate Choices Strictly Excluded)'],
@@ -1103,11 +1143,18 @@ async function exportResultsToExcel() {
           ? [tLabel, 'Flat No.', 'Member Name', 'Participation Status', 'Voting Source']
           : ['Flat No.', 'Member Name', 'Participation Status', 'Voting Source']
       ];
-      (data.voterStatus.voted || []).forEach((v) => {
+      (data.voterStatus.onlineVoted || []).forEach((v) => {
         partRows.push(hasTowers
-          ? [v.tower || '', v.flatNo, v.memberName, 'Voted', v.source]
-          : [v.flatNo, v.memberName, 'Voted', v.source]);
+          ? [v.tower || '', v.flatNo, v.memberName, 'Voted', 'Online']
+          : [v.flatNo, v.memberName, 'Voted', 'Online']);
       });
+      if (!isOnlineOnly) {
+        (data.voterStatus.offlineVoted || []).forEach((v) => {
+          partRows.push(hasTowers
+            ? [v.tower || '', v.flatNo, v.memberName, 'Voted', 'Offline']
+            : [v.flatNo, v.memberName, 'Voted', 'Offline']);
+        });
+      }
       (data.voterStatus.notVoted || []).forEach((v) => {
         partRows.push(hasTowers
           ? [v.tower || '', v.flatNo, v.memberName, 'Not Voted', '—']
@@ -1147,6 +1194,11 @@ async function refreshResults(isAuto = false) {
 
   try {
     const data = await apiGet('results');
+    if (data.siteLive === false) {
+      showSiteOffline(data.offlineMessage || data.message);
+      return;
+    }
+
     if (data.ok) {
       const nextMode = data.votingMode || currentVotingMode;
       const signature = JSON.stringify({
