@@ -91,7 +91,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('offlineTowerFilter').addEventListener('change', handleOfflineFlatFilters);
   document.getElementById('offlineFlatSearchInput').addEventListener('input', handleOfflineFlatFilters);
   document.getElementById('saveAdminSettingsBtn').addEventListener('click', saveAdminSettings);
-  document.getElementById('saveOfflineBtn').addEventListener('click', saveOfflineControls);
+  document.getElementById('clearOfflineFlatsBtn').addEventListener('click', clearOfflineFlats);
+  document.getElementById('clearOfflineCountsBtn').addEventListener('click', clearOfflineCounts);
+  document.getElementById('saveOfflineBtn').addEventListener('click', () => saveOfflineControls());
   document.getElementById('exportExcelBtn').addEventListener('click', exportResultsToExcel);
 
   if (!API_URL || API_URL.includes('PASTE_YOUR_GOOGLE_APPS_SCRIPT')) {
