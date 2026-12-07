@@ -675,7 +675,10 @@ function renderResults(results, summary) {
     card.appendChild(title);
 
     rows.forEach((r) => {
+      const onlineV = r.onlineVotes !== undefined ? r.onlineVotes : r.votes;
+      const offlineV = r.offlineVotes !== undefined ? r.offlineVotes : 0;
       const pct = totalPostVotes > 0 ? Math.round((r.votes / totalPostVotes) * 100) : 0;
+
       let barClass = '';
       if (r.votes > 0 && r.status === 'Leading') barClass = 'leading';
       else if (r.votes > 0 && r.status === 'Tie') barClass = 'tie';
@@ -702,11 +705,15 @@ function renderResults(results, summary) {
       }
       candInfo.appendChild(nameWrap);
 
-      const countStrong = document.createElement('strong');
-      countStrong.textContent = `${r.votes} (${pct}%)`;
+      const countWrap = document.createElement('div');
+      countWrap.className = 'result-counts';
+      countWrap.innerHTML = `
+        <strong>${r.votes} (${pct}%)</strong>
+        <span class="vote-split">Online: ${onlineV} &middot; Offline: ${offlineV}</span>
+      `;
 
       meta.appendChild(candInfo);
-      meta.appendChild(countStrong);
+      meta.appendChild(countWrap);
 
       const track = document.createElement('div');
       track.className = 'bar-track';
@@ -720,7 +727,6 @@ function renderResults(results, summary) {
     grid.appendChild(card);
   });
 }
-
 function showAlert(id, msg, type) {
   const el = document.getElementById(id);
   el.textContent = msg;
