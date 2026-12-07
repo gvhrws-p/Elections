@@ -1,9 +1,9 @@
 /**
  * Golden Valley Heights RWS — Complete Scalable Election Portal Logic
- * Features: Sheet1!K1 "Live" Switch, Separated Online/Offline Voter Status, Tower/Wing Filters, Auto-Refresh
+ * Features: Sheet1!K1 "Live" Switch, 12s Timeout Protection, Separated Online/Offline Voter Status, Tower/Wing Filters, Auto-Refresh
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycbw7Go1k9tfpAICVAMXctR4tYFOA15grxJoOB9tTECqLEamteKyQC6p9kD47l1dccV7o/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxvUSQZW9bGIvXoUCTXKB9JhwVmmCD6w2fiIDO87aaCKPBlkpQJDjNgo9gP0cdrMm3M/exec';
 
 const DEFAULT_OFFLINE_MESSAGE = "NO ELECTIONS ARE CONDUCTED in the near future. That's why the site is not LIVE";
 
@@ -123,13 +123,20 @@ function showPortalApp() {
 }
 
 async function apiGet(action) {
-  const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
-    method: 'GET',
-    cache: 'no-store',
-    redirect: 'follow'
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      redirect: 'follow',
+      signal: controller.signal
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function apiPost(payload) {
@@ -200,8 +207,12 @@ async function loadInitialData() {
     updateLiveSyncStatus('ok');
     if (isLiveViewActive()) startResultsAutoRefresh();
   } catch (err) {
-    showPortalApp();
-    showAlert('loginAlert', 'Could not connect to Google Sheet API: ' + err.message, 'error');
+    const msg = err.name === 'AbortError'
+      ? 'Connection timed out. Check your Apps Script Web App URL (API_URL) and deployment access ("Anyone").'
+      : 'Could not connect to Google Sheet API: ' + err.message;
+    const loader = document.querySelector('#siteLoadingScreen .site-loading-text');
+    if (loader) loader.textContent = msg;
+    console.error('Portal init failed:', err);
   }
 }
 
