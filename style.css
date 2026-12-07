@@ -141,6 +141,14 @@ body {
   border-left: 4px solid var(--success);
 }
 
+.offline-note-card {
+  background: #f8fafc;
+  border-left: 4px solid var(--muted);
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 16px 20px;
+}
+
 .login-card { max-width: 480px; margin: 12px auto; }
 .status-card { text-align: center; }
 .card h2 { font-size: 1.15rem; margin-bottom: 6px; }
@@ -159,6 +167,77 @@ body {
   background: #ffffff;
 }
 .form-control:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(194, 89, 19, 0.14); }
+
+/* Voting Mode & Branding Controls */
+.mode-toggle-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.mode-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: #ffffff;
+}
+.mode-option input { accent-color: var(--brand); width: 16px; height: 16px; }
+.mode-option:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+
+.field-hint { display: block; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+.branding-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0 18px;
+}
+.branding-grid .full-span { grid-column: 1 / -1; }
+
+.input-with-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.color-picker {
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.color-hex-label {
+  font-size: 0.88rem;
+  font-family: monospace;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.action-bar-split {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
 
 .btn {
   display: inline-flex;
@@ -333,7 +412,7 @@ body {
 .footer-inner { max-width: 1080px; margin: 0 auto; border-top: 2px solid #000000; padding-top: 14px; text-align: center; color: #000000; }
 .footer-address, .footer-email { font-size: clamp(0.85rem, 1.4vw, 1.02rem); }
 .footer-email { margin-top: 2px; }
-.footer-email a { color: #000000; text-decoration: none; }
+.footer-email a { color: inherit; text-decoration: none; }
 .footer-email a:hover { color: var(--brand); text-decoration: underline; }
 .footer-reg { font-size: clamp(0.75rem, 1.15vw, 0.88rem); margin-top: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; }
 .footer-reg .san-label { font-style: italic; font-weight: 600; }
@@ -344,4 +423,5 @@ body {
 @media (max-width: 640px) {
   .header-inner { align-items: center; }
   .header-building img { height: 74px; }
+  .mode-toggle-group { grid-template-columns: 1fr; }
 }
