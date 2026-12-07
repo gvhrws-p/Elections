@@ -916,11 +916,48 @@ function renderOfflineCountsUI(postsList, candsMap, savedCounts) {
   });
 }
 
-async function saveOfflineControls() {
+function clearOfflineFlats() {
+  const checkedBoxes = document.querySelectorAll('#offlineFlatsGrid input:checked');
+  if (checkedBoxes.length === 0) {
+    showAlert('adminSaveAlert', 'No offline flat members are currently selected.', 'success');
+    return;
+  }
+  if (!confirm(`Clear all ${checkedBoxes.length} selected offline flat member(s) and save immediately?`)) return;
+
+  checkedBoxes.forEach((cb) => {
+    cb.checked = false;
+    const label = cb.closest('.offline-flat-item');
+    if (label) label.classList.remove('checked');
+  });
+  updateOfflineSelectedBadge();
+  saveOfflineControls('All selected offline flat members have been cleared.');
+}
+
+function clearOfflineCounts() {
+  const inputs = document.querySelectorAll('#offlineCountsGrid input[type="number"]');
+  const hasNonZero = Array.from(inputs).some((inp) => (parseInt(inp.value, 10) || 0) > 0);
+  if (!hasNonZero) {
+    showAlert('adminSaveAlert', 'All manual offline vote counts are already 0.', 'success');
+    return;
+  }
+  if (!confirm('Reset all manual offline vote counts to 0 across all posts and save immediately?')) return;
+
+  inputs.forEach((inp) => {
+    inp.value = '0';
+  });
+  saveOfflineControls('All manual offline vote counts have been reset to 0.');
+}
+
+async function saveOfflineControls(customSuccessMsg) {
   hideAlert('adminSaveAlert');
   const btn = document.getElementById('saveOfflineBtn');
+  const clearFlatsBtn = document.getElementById('clearOfflineFlatsBtn');
+  const clearCountsBtn = document.getElementById('clearOfflineCountsBtn');
+
   btn.disabled = true;
   btn.textContent = 'Saving...';
+  if (clearFlatsBtn) clearFlatsBtn.disabled = true;
+  if (clearCountsBtn) clearCountsBtn.disabled = true;
 
   const offlineFlats = Array.from(document.querySelectorAll('#offlineFlatsGrid input:checked')).map((el) => el.value);
   const offlineCounts = {};
@@ -947,7 +984,8 @@ async function saveOfflineControls() {
       showAlert('adminSaveAlert', res.message, 'error');
       return;
     }
-    showAlert('adminSaveAlert', res.message, 'success');
+    const successText = (typeof customSuccessMsg === 'string' && customSuccessMsg) ? customSuccessMsg : res.message;
+    showAlert('adminSaveAlert', successText, 'success');
     currentVotingMode = res.votingMode || currentVotingMode;
     latestVoterStatus = res.voterStatus || latestVoterStatus;
     lastResultsSignature = '';
@@ -959,9 +997,10 @@ async function saveOfflineControls() {
   } finally {
     btn.disabled = false;
     btn.textContent = 'Save Offline Voters & Counts';
+    if (clearFlatsBtn) clearFlatsBtn.disabled = false;
+    if (clearCountsBtn) clearCountsBtn.disabled = false;
   }
 }
-
 function handleAdminLogout() {
   adminPasswordSession = '';
   document.getElementById('adminDashboard').classList.add('hidden');
