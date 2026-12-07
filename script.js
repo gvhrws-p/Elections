@@ -137,6 +137,8 @@ async function loadInitialData() {
       pollStatus: data.pollStatus,
       settings: data.settings
     });
+    updateLiveSyncStatus('ok');
+    if (isResultsTabActive()) startResultsAutoRefresh();
   } catch (err) {
     showAlert('loginAlert', 'Could not connect to Google Sheet API: ' + err.message, 'error');
   }
