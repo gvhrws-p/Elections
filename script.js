@@ -2,8 +2,7 @@
  * Golden Valley Heights RWS — Complete Scalable Election Portal Logic
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-window.__PORTAL_SCRIPT_LOADED = true;
-const API_URL = 'https://script.google.com/macros/s/AKfycbxAlPyviADijAh7YlA6MOx1USXGcrrolLNmkB-ssJX9z8kc4ctS41ZFpervSfhHP2A/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyz95Zh7RxZyq2eyX_dKg27Y2A9nwmWD2ZmXQPP64dTf4_mBwqlEZajL4sD__h_tuxq/exec';
 
 const DEFAULT_OFFLINE_MESSAGE = "NO ELECTIONS ARE CONDUCTED in the near future. That's why the site is not LIVE";
 
