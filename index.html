@@ -423,7 +423,10 @@
             <div class="card">
               <div class="status-card-header">
                 <h2>4. Offline Voting — Exclude Flat Members</h2>
-                <span class="status-count-pill offline" id="offlineSelectedCount">0 marked offline</span>
+                <div class="banner-actions">
+                  <span class="status-count-pill offline" id="offlineSelectedCount">0 marked offline</span>
+                  <button type="button" class="btn btn-danger-outline btn-sm" id="clearOfflineFlatsBtn">Clear Selected Flats</button>
+                </div>
               </div>
               <p class="subtitle">Check any flat member who voted offline. Their online vote will be blocked and excluded from calculations.</p>
               <div class="offline-filter-row form-group">
@@ -436,7 +439,10 @@
             </div>
 
             <div class="card">
-              <h2>5. Offline Vote Counts — Manual Entry</h2>
+              <div class="status-card-header">
+                <h2>5. Offline Vote Counts — Manual Entry</h2>
+                <button type="button" class="btn btn-danger-outline btn-sm" id="clearOfflineCountsBtn">Reset All Counts</button>
+              </div>
               <p class="subtitle">Enter the number of offline votes received by each candidate. These are displayed separately and added to totals.</p>
               <div id="offlineCountsGrid" class="offline-counts-grid"></div>
               <div class="submit-row" style="margin-top: 18px;">
@@ -444,7 +450,6 @@
               </div>
             </div>
           </div>
-
           <div class="card export-card">
             <div>
               <h2>6. Export Election Results to Excel</h2>
