@@ -29,8 +29,38 @@ body {
   color: var(--ink);
   line-height: 1.5;
   min-height: 100vh;
+}
+
+.portal-app {
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+/* Full Blank Screen for Site Offline / Initial Check */
+.site-blank-screen {
+  min-height: 100vh;
+  width: 100%;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.site-loading-text {
+  font-size: 0.95rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.site-offline-message {
+  max-width: 680px;
+  font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.6;
 }
 
 .society-header {
@@ -41,7 +71,7 @@ body {
 }
 
 .header-inner {
-  max-width: 1120px;
+  max-width: 1200px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
@@ -76,7 +106,7 @@ body {
 .header-building img { height: 102px; max-width: 160px; width: auto; object-fit: contain; display: block; }
 
 .portal-bar {
-  max-width: 1120px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 12px 0;
   display: flex;
@@ -96,7 +126,7 @@ body {
 .schedule-pill.upcoming { background: var(--warning-soft); color: var(--warning); border-color: #fde68a; }
 .schedule-pill.closed { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
 
-.container { max-width: 1120px; width: 100%; margin: 24px auto 40px; padding: 0 20px; flex: 1; }
+.container { max-width: 1200px; width: 100%; margin: 24px auto 40px; padding: 0 20px; flex: 1; }
 
 .tabs {
   display: flex;
@@ -327,7 +357,7 @@ body {
 .offline-cand-row:last-child { margin-bottom: 0; }
 .offline-cand-row input { width: 74px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; text-align: center; font-family: inherit; font-weight: 600; }
 
-/* Voter Status Page */
+/* Voter Status Page (3 Separate Columns: Online | Offline | Not Yet Voted) */
 .status-filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -335,17 +365,22 @@ body {
   margin-bottom: 18px;
 }
 .status-filter-bar input { flex: 1; min-width: 220px; }
-.status-tower-select { width: auto; min-width: 180px; }
-.status-source-select { width: auto; min-width: 185px; }
+.status-tower-select { width: auto; min-width: 190px; }
 
 .voter-status-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
   align-items: start;
 }
+.voter-status-grid.two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 
-.status-list-card { margin-bottom: 0; padding: 20px; }
+.status-list-card { margin-bottom: 0; padding: 18px; }
+.status-card-online { border-top: 4px solid var(--online); }
+.status-card-offline { border-top: 4px solid var(--warning); }
+.status-card-pending { border-top: 4px solid var(--brand); }
 
 .status-card-header {
   display: flex;
@@ -354,16 +389,18 @@ body {
   gap: 10px;
   margin-bottom: 12px;
 }
-.status-card-header h3 { font-size: 1.05rem; }
+.status-card-header h3 { font-size: 1.02rem; }
 
 .status-count-pill {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  padding: 3px 12px;
+  padding: 3px 11px;
   border-radius: 999px;
+  white-space: nowrap;
 }
-.status-count-pill.voted { background: var(--success-soft); color: var(--success); }
-.status-count-pill.pending { background: var(--warning-soft); color: var(--warning); }
+.status-count-pill.online { background: var(--online-soft); color: var(--online); }
+.status-count-pill.offline { background: var(--warning-soft); color: var(--warning); }
+.status-count-pill.pending { background: var(--brand-soft); color: var(--brand); }
 
 .status-table-wrap {
   max-height: 520px;
@@ -375,15 +412,15 @@ body {
 .status-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
 }
 .status-table thead th {
   position: sticky;
   top: 0;
   background: #f8fafc;
   text-align: left;
-  padding: 10px 12px;
-  font-size: 0.78rem;
+  padding: 9px 10px;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--muted);
@@ -391,7 +428,7 @@ body {
   z-index: 1;
 }
 .status-table tbody td {
-  padding: 9px 12px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
@@ -401,27 +438,15 @@ body {
 
 .tower-tag {
   display: inline-block;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 6px;
   background: #f1f5f9;
   color: var(--ink);
   border: 1px solid var(--border);
   white-space: nowrap;
 }
-
-.source-badge {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 2px 10px;
-  border-radius: 999px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.source-online { background: var(--online-soft); color: var(--online); }
-.source-offline { background: var(--warning-soft); color: var(--warning); }
 
 /* Ballot */
 .post-block { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; background: #ffffff; }
@@ -502,7 +527,7 @@ body {
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
 .society-footer { background: #ffffff; width: 100%; padding: 0 20px 24px; margin-top: auto; }
-.footer-inner { max-width: 1120px; margin: 0 auto; border-top: 2px solid #000000; padding-top: 14px; text-align: center; color: #000000; }
+.footer-inner { max-width: 1200px; margin: 0 auto; border-top: 2px solid #000000; padding-top: 14px; text-align: center; color: #000000; }
 .footer-address, .footer-email { font-size: clamp(0.85rem, 1.4vw, 1.02rem); }
 .footer-email { margin-top: 2px; }
 .footer-email a { color: inherit; text-decoration: none; }
@@ -513,10 +538,14 @@ body {
 
 .hidden { display: none !important; }
 
-@media (max-width: 640px) {
+@media (max-width: 980px) {
+  .voter-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
   .header-inner { align-items: center; }
   .header-building img { height: 74px; }
   .mode-toggle-group { grid-template-columns: 1fr; }
-  .voter-status-grid { grid-template-columns: 1fr; }
-  .status-tower-select, .status-source-select { width: 100%; }
+  .voter-status-grid, .voter-status-grid.two-col { grid-template-columns: 1fr; }
+  .status-tower-select { width: 100%; }
 }
