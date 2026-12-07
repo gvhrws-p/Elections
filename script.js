@@ -396,8 +396,12 @@ async function handleAdminLogin(e) {
     pendingHeaderImage = res.settings.headerImage || '';
     updateAdminImagePreview(pendingHeaderImage);
 
-    renderOfflineFlatsUI(res.offlineFlats || []);
-    renderOfflineCountsUI(res.offlineCounts || {});
+    const flatsList = res.flats || (appData ? appData.flats : []);
+    const postsList = res.posts || (appData ? appData.posts : []);
+    const candsMap = res.candidatesByPost || (appData ? appData.candidatesByPost : {});
+
+    renderOfflineFlatsUI(flatsList, res.offlineFlats || []);
+    renderOfflineCountsUI(postsList, candsMap, res.offlineCounts || {});
   } catch (err) {
     showAlert('adminLoginAlert', 'Admin login error: ' + err.message, 'error');
   } finally {
@@ -406,12 +410,12 @@ async function handleAdminLogin(e) {
   }
 }
 
-function renderOfflineFlatsUI(selectedFlats) {
+function renderOfflineFlatsUI(flatsList, selectedFlats) {
   const grid = document.getElementById('offlineFlatsGrid');
   grid.innerHTML = '';
   const selectedSet = new Set(selectedFlats.map(String));
 
-  (appData ? appData.flats : []).forEach((f) => {
+  flatsList.forEach((f) => {
     const isChecked = selectedSet.has(String(f.flatNo));
     const label = document.createElement('label');
     label.className = 'offline-flat-item' + (isChecked ? ' checked' : '');
@@ -426,16 +430,16 @@ function renderOfflineFlatsUI(selectedFlats) {
   });
 }
 
-function renderOfflineCountsUI(savedCounts) {
+function renderOfflineCountsUI(postsList, candsMap, savedCounts) {
   const grid = document.getElementById('offlineCountsGrid');
   grid.innerHTML = '';
 
-  (appData ? appData.posts : []).forEach((post) => {
+  postsList.forEach((post) => {
     const box = document.createElement('div');
     box.className = 'offline-post-box';
     box.innerHTML = `<h4>${escapeHtml(post)}</h4>`;
 
-    (appData.candidatesByPost[post] || []).forEach((cand) => {
+    (candsMap[post] || []).forEach((cand) => {
       const val = (savedCounts[post] && savedCounts[post][cand.name]) || 0;
       const row = document.createElement('div');
       row.className = 'offline-cand-row';
@@ -449,7 +453,6 @@ function renderOfflineCountsUI(savedCounts) {
     grid.appendChild(box);
   });
 }
-
 async function saveOfflineControls() {
   hideAlert('adminSaveAlert');
   const btn = document.getElementById('saveOfflineBtn');
