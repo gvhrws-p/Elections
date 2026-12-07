@@ -1,9 +1,9 @@
 /**
  * Golden Valley Heights RWS — Complete Scalable Election Portal Logic
- * Features: Sheet1!K1 "Live" Switch, 12s Timeout Protection, Separated Online/Offline Voter Status, Tower/Wing Filters, Auto-Refresh
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxvUSQZW9bGIvXoUCTXKB9JhwVmmCD6w2fiIDO87aaCKPBlkpQJDjNgo9gP0cdrMm3M/exec';
+window.__PORTAL_SCRIPT_LOADED = true;
+const API_URL = 'https://script.google.com/macros/s/AKfycbxAlPyviADijAh7YlA6MOx1USXGcrrolLNmkB-ssJX9z8kc4ctS41ZFpervSfhHP2A/exec';
 
 const DEFAULT_OFFLINE_MESSAGE = "NO ELECTIONS ARE CONDUCTED in the near future. That's why the site is not LIVE";
 
@@ -25,86 +25,102 @@ let resultsPollTimer = null;
 let isRefreshingResults = false;
 let lastResultsSignature = '';
 
+function bind(id, eventName, handler) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(eventName, handler);
+}
+
+function setLoadingText(msg) {
+  const el = document.getElementById('siteLoadingText');
+  if (el) el.textContent = msg;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('tabVote').addEventListener('click', () => switchTab('vote'));
-  document.getElementById('tabResults').addEventListener('click', () => switchTab('results'));
-  document.getElementById('tabStatus').addEventListener('click', () => switchTab('status'));
-  document.getElementById('tabAdmin').addEventListener('click', () => switchTab('admin'));
+  try {
+    bind('tabVote', 'click', () => switchTab('vote'));
+    bind('tabResults', 'click', () => switchTab('results'));
+    bind('tabStatus', 'click', () => switchTab('status'));
+    bind('tabAdmin', 'click', () => switchTab('admin'));
 
-  document.getElementById('loginTowerSelect').addEventListener('change', handleLoginFlatFilters);
-  document.getElementById('flatSearchInput').addEventListener('input', handleLoginFlatFilters);
-  document.getElementById('loginForm').addEventListener('submit', handleLogin);
-  document.getElementById('logoutBtn').addEventListener('click', logoutVoter);
-  document.getElementById('reviewBtn').addEventListener('click', openReviewModal);
-  document.getElementById('closeModalBtn').addEventListener('click', closeReviewModal);
-  document.getElementById('confirmSubmitBtn').addEventListener('click', confirmSubmitVote);
+    bind('loginTowerSelect', 'change', handleLoginFlatFilters);
+    bind('flatSearchInput', 'input', handleLoginFlatFilters);
+    bind('loginForm', 'submit', handleLogin);
+    bind('logoutBtn', 'click', logoutVoter);
+    bind('reviewBtn', 'click', openReviewModal);
+    bind('closeModalBtn', 'click', closeReviewModal);
+    bind('confirmSubmitBtn', 'click', confirmSubmitVote);
 
-  document.getElementById('refreshBtn').addEventListener('click', () => refreshResults(false));
-  document.getElementById('statusRefreshBtn').addEventListener('click', () => refreshResults(false));
-  document.getElementById('viewResultsAfterVoteBtn').addEventListener('click', () => switchTab('results'));
-  document.getElementById('bannerToResultsBtn').addEventListener('click', () => switchTab('results'));
+    bind('refreshBtn', 'click', () => refreshResults(false));
+    bind('statusRefreshBtn', 'click', () => refreshResults(false));
+    bind('viewResultsAfterVoteBtn', 'click', () => switchTab('results'));
+    bind('bannerToResultsBtn', 'click', () => switchTab('results'));
 
-  document.getElementById('statusTowerFilter').addEventListener('change', () => {
-    if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
-  });
-  document.getElementById('statusSearchInput').addEventListener('input', () => {
-    if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
-  });
+    bind('statusTowerFilter', 'change', () => {
+      if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
+    });
+    bind('statusSearchInput', 'input', () => {
+      if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
+    });
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      stopResultsAutoRefresh();
-    } else if (isLiveViewActive() && appData) {
-      refreshResults(true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopResultsAutoRefresh();
+      } else if (isLiveViewActive() && appData) {
+        refreshResults(true);
+      }
+    });
+
+    bind('adminLoginForm', 'submit', handleAdminLogin);
+    bind('adminLogoutBtn', 'click', handleAdminLogout);
+    bind('headerImageInput', 'change', handleImageSelect);
+    bind('removeImageBtn', 'click', resetAdminImage);
+    bind('clearScheduleBtn', 'click', () => {
+      document.getElementById('pollStartInput').value = '';
+      document.getElementById('pollEndInput').value = '';
+    });
+
+    bind('modeOnlineOnly', 'change', () => {
+      toggleOfflineAdminSections('online');
+      saveAdminSettings();
+    });
+    bind('modeOnlineOffline', 'change', () => {
+      toggleOfflineAdminSections('online_offline');
+      saveAdminSettings();
+    });
+
+    bind('editFooterTextColor', 'input', (e) => {
+      const hex = document.getElementById('footerColorHex');
+      if (hex) hex.textContent = e.target.value.toUpperCase();
+    });
+
+    bind('resetColorsBtn', 'click', () => {
+      document.getElementById('editHeaderTitleColor').value = '#C25913';
+      document.getElementById('editHeaderSubtitleColor').value = '#000000';
+      document.getElementById('editFooterTextColor').value = '#000000';
+      document.getElementById('footerColorHex').textContent = '#000000';
+    });
+
+    bind('offlineTowerFilter', 'change', handleOfflineFlatFilters);
+    bind('offlineFlatSearchInput', 'input', handleOfflineFlatFilters);
+    bind('clearOfflineFlatsBtn', 'click', clearOfflineFlats);
+    bind('clearOfflineCountsBtn', 'click', clearOfflineCounts);
+    bind('saveAdminSettingsBtn', 'click', saveAdminSettings);
+    bind('saveOfflineBtn', 'click', () => saveOfflineControls());
+    bind('exportExcelBtn', 'click', exportResultsToExcel);
+
+    if (!API_URL || API_URL.includes('PASTE_YOUR_GOOGLE_APPS_SCRIPT')) {
+      showPortalApp();
+      showAlert('loginAlert', 'Setup required: Open script.js and paste your deployed Google Apps Script Web App URL into API_URL.', 'error');
+      document.getElementById('headerTurnout').textContent = 'API URL not configured';
+      document.getElementById('headerSchedule').textContent = 'Not connected';
+      return;
     }
-  });
 
-  document.getElementById('adminLoginForm').addEventListener('submit', handleAdminLogin);
-  document.getElementById('adminLogoutBtn').addEventListener('click', handleAdminLogout);
-  document.getElementById('headerImageInput').addEventListener('change', handleImageSelect);
-  document.getElementById('removeImageBtn').addEventListener('click', resetAdminImage);
-  document.getElementById('clearScheduleBtn').addEventListener('click', () => {
-    document.getElementById('pollStartInput').value = '';
-    document.getElementById('pollEndInput').value = '';
-  });
-
-  document.getElementById('modeOnlineOnly').addEventListener('change', () => {
-    toggleOfflineAdminSections('online');
-    saveAdminSettings();
-  });
-  document.getElementById('modeOnlineOffline').addEventListener('change', () => {
-    toggleOfflineAdminSections('online_offline');
-    saveAdminSettings();
-  });
-
-  document.getElementById('editFooterTextColor').addEventListener('input', (e) => {
-    document.getElementById('footerColorHex').textContent = e.target.value.toUpperCase();
-  });
-
-  document.getElementById('resetColorsBtn').addEventListener('click', () => {
-    document.getElementById('editHeaderTitleColor').value = '#C25913';
-    document.getElementById('editHeaderSubtitleColor').value = '#000000';
-    document.getElementById('editFooterTextColor').value = '#000000';
-    document.getElementById('footerColorHex').textContent = '#000000';
-  });
-
-  document.getElementById('offlineTowerFilter').addEventListener('change', handleOfflineFlatFilters);
-  document.getElementById('offlineFlatSearchInput').addEventListener('input', handleOfflineFlatFilters);
-  document.getElementById('saveAdminSettingsBtn').addEventListener('click', saveAdminSettings);
-  document.getElementById('clearOfflineFlatsBtn').addEventListener('click', clearOfflineFlats);
-  document.getElementById('clearOfflineCountsBtn').addEventListener('click', clearOfflineCounts);
-  document.getElementById('saveOfflineBtn').addEventListener('click', () => saveOfflineControls());
-  document.getElementById('exportExcelBtn').addEventListener('click', exportResultsToExcel);
-
-  if (!API_URL || API_URL.includes('PASTE_YOUR_GOOGLE_APPS_SCRIPT')) {
-    showPortalApp();
-    showAlert('loginAlert', 'Setup required: Open script.js and paste your deployed Google Apps Script Web App URL into API_URL.', 'error');
-    document.getElementById('headerTurnout').textContent = 'API URL not configured';
-    document.getElementById('headerSchedule').textContent = 'Not connected';
-    return;
+    loadInitialData();
+  } catch (err) {
+    setLoadingText('Portal initialization error: ' + err.message);
+    console.error('Portal init crash:', err);
   }
-
-  loadInitialData();
 });
 
 /* ==================== MASTER K1 LIVE / OFFLINE GATE ==================== */
@@ -142,14 +158,21 @@ async function apiGet(action) {
 }
 
 async function apiPost(payload) {
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function localInputToIso(localStr) {
@@ -210,10 +233,9 @@ async function loadInitialData() {
     if (isLiveViewActive()) startResultsAutoRefresh();
   } catch (err) {
     const msg = err.name === 'AbortError'
-      ? 'Connection timed out. Check your Apps Script Web App URL (API_URL) and deployment access ("Anyone").'
+      ? 'Connection timed out. Verify API_URL in script.js and ensure Apps Script Web App access is set to "Anyone".'
       : 'Could not connect to Google Sheet API: ' + err.message;
-    const loader = document.querySelector('#siteLoadingScreen .site-loading-text');
-    if (loader) loader.textContent = msg;
+    setLoadingText(msg);
     console.error('Portal init failed:', err);
   }
 }
@@ -690,6 +712,7 @@ function logoutVoter() {
 
 function renderStatusRows(tbodyId, rows, hasTowers, emptyText) {
   const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
   const colSpan = hasTowers ? 3 : 2;
   if (!rows || rows.length === 0) {
     tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-cell">${escapeHtml(emptyText)}</td></tr>`;
@@ -715,7 +738,6 @@ function renderVoterStatus(voterStatus, votingMode) {
   const isOnlineOnly = (mode === 'online');
   const hasTowers = availableTowers.length > 0;
 
-  // Toggle Offline KPI card, Offline table column, and grid column count
   document.getElementById('statusKpiOfflineCard').classList.toggle('hidden', isOnlineOnly);
   document.getElementById('offlineVotedCard').classList.toggle('hidden', isOnlineOnly);
   document.getElementById('voterStatusGrid').classList.toggle('two-col', isOnlineOnly);
@@ -954,8 +976,7 @@ async function saveOfflineControls(customSuccessMsg) {
   const clearFlatsBtn = document.getElementById('clearOfflineFlatsBtn');
   const clearCountsBtn = document.getElementById('clearOfflineCountsBtn');
 
-  btn.disabled = true;
-  btn.textContent = 'Saving...';
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
   if (clearFlatsBtn) clearFlatsBtn.disabled = true;
   if (clearCountsBtn) clearCountsBtn.disabled = true;
 
@@ -995,12 +1016,12 @@ async function saveOfflineControls(customSuccessMsg) {
   } catch (err) {
     showAlert('adminSaveAlert', 'Error saving offline votes: ' + err.message, 'error');
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'Save Offline Voters & Counts';
+    if (btn) { btn.disabled = false; btn.textContent = 'Save Offline Voters & Counts'; }
     if (clearFlatsBtn) clearFlatsBtn.disabled = false;
     if (clearCountsBtn) clearCountsBtn.disabled = false;
   }
 }
+
 function handleAdminLogout() {
   adminPasswordSession = '';
   document.getElementById('adminDashboard').classList.add('hidden');
@@ -1165,7 +1186,10 @@ async function exportResultsToExcel() {
 
     data.posts.forEach((post) => {
       const rows = [...(data.results[post] || [])].sort((a, b) => b.votes - a.votes);
-      const totalPostVotes = rows.reduce((sum, r) => sum + (isOnlineOnly ? (r.onlineVotes ?? r.votes) : r.votes), 0);
+      const totalPostVotes = rows.reduce((sum, r) => {
+        const val = isOnlineOnly ? (r.onlineVotes !== undefined ? r.onlineVotes : r.votes) : r.votes;
+        return sum + val;
+      }, 0);
       rows.forEach((r) => {
         const onV = r.onlineVotes !== undefined ? r.onlineVotes : r.votes;
         const offV = r.offlineVotes !== undefined ? r.offlineVotes : 0;
@@ -1394,12 +1418,15 @@ function renderResults(results, summary, votingMode) {
 
 function showAlert(id, msg, type) {
   const el = document.getElementById(id);
+  if (!el) return;
   el.textContent = msg;
   el.className = `alert show alert-${type}`;
 }
 
 function hideAlert(id) {
-  document.getElementById(id).className = 'alert';
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = 'alert';
 }
 
 function escapeHtml(str) {
