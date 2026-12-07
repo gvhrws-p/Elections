@@ -140,7 +140,7 @@
     <section id="adminSection" class="hidden">
       <div class="card login-card" id="adminLoginCard">
         <h2>Election Admin Login</h2>
-        <p class="subtitle">Sign in to manage the header image, polling schedule, and Excel result exports.</p>
+        <p class="subtitle">Sign in to manage polling schedule, header image, offline votes, and Excel exports.</p>
         <div id="adminLoginAlert" class="alert"></div>
 
         <form id="adminLoginForm">
@@ -163,10 +163,11 @@
 
         <div id="adminSaveAlert" class="alert"></div>
 
+        <!-- Schedule & Header Image -->
         <div class="admin-grid">
           <div class="card">
-            <h2>1. Polling Schedule</h2>
-            <p class="subtitle">Set when voting automatically opens and closes. Leave blank for no time restriction.</p>
+            <h2>1. Polling Schedule &amp; WhatsApp Triggers</h2>
+            <p class="subtitle">Set start and end times. Automated WhatsApp launch &amp; reminder messages follow this schedule.</p>
 
             <div class="form-group">
               <label for="pollStartInput">Polling Start Date &amp; Time</label>
@@ -200,14 +201,31 @@
         </div>
 
         <div class="submit-row" style="margin-bottom: 24px;">
-          <button type="button" class="btn btn-primary" id="saveAdminSettingsBtn">Save All Admin Settings</button>
+          <button type="button" class="btn btn-primary" id="saveAdminSettingsBtn">Save Schedule &amp; Header Image</button>
         </div>
 
+        <!-- Offline Voting Controls -->
+        <div class="card">
+          <h2>3. Offline Voting — Exclude Flat Members</h2>
+          <p class="subtitle">Check any flat member who voted offline. Their online vote will be blocked and excluded from calculations.</p>
+          <div id="offlineFlatsGrid" class="offline-flats-grid"></div>
+        </div>
+
+        <div class="card">
+          <h2>4. Offline Vote Counts — Manual Entry</h2>
+          <p class="subtitle">Enter the number of offline votes received by each candidate. These are added automatically to the live results.</p>
+          <div id="offlineCountsGrid" class="offline-counts-grid"></div>
+          <div class="submit-row" style="margin-top: 18px;">
+            <button type="button" class="btn btn-primary" id="saveOfflineBtn">Save Offline Voters &amp; Counts</button>
+          </div>
+        </div>
+
+        <!-- Export Results -->
         <div class="card export-card">
           <div>
-            <h2>3. Export Election Results to Excel</h2>
+            <h2>5. Export Election Results to Excel</h2>
             <p class="subtitle" style="margin-bottom: 0;">
-              Downloads a formatted <strong>.xlsx</strong> workbook containing the Turnout Summary and Candidate Results by Post (individual flat votes remain confidential and are excluded).
+              Downloads a formatted <strong>.xlsx</strong> workbook containing the Turnout Summary and Combined Candidate Results (individual flat votes remain confidential and are excluded).
             </p>
           </div>
           <button type="button" class="btn btn-success" id="exportExcelBtn">Export Results (.xlsx)</button>
