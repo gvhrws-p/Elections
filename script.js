@@ -1,8 +1,8 @@
 /**
- * Golden Valley Heights RWS — Frontend Logic + Admin Panel + Confidential Excel Export
+ * Golden Valley Heights RWS — Frontend Logic + Admin Panel + Offline Voting + Excel Export
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxjk5BCAI14xFve6e9ZWKXKERIsg1KXsoJe_CYpLBFc6cUppcWhf523RPVKb399fAx8/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzeo7Cvr5lFRxao6B-Agw4v8od8XmzUVYLR73Iw7vLu37NTWX_hW05lmVbCD1b4xUrW/exec';
 
 let appData = null;
 let activeVoter = null;
@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('pollEndInput').value = '';
   });
   document.getElementById('saveAdminSettingsBtn').addEventListener('click', saveAdminSettings);
+  document.getElementById('saveOfflineBtn').addEventListener('click', saveOfflineControls);
   document.getElementById('exportExcelBtn').addEventListener('click', exportResultsToExcel);
 
   if (!API_URL || API_URL.includes('PASTE_YOUR_GOOGLE_APPS_SCRIPT')) {
@@ -158,7 +159,45 @@ function switchTab(tab) {
   if (tab === 'results' && appData) refreshResults();
 }
 
-/* ==================== VOTER FLOW & CANDIDATE PHOTOS ==================== */
+/* ==================== CANDIDATE PHOTO HELPERS ==================== */
+
+function getInitials(name) {
+  return String(name || '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => (part[0] ? part[0].toUpperCase() : ''))
+    .join('');
+}
+
+function handleCandidateImgError(img, candName) {
+  const step = Number(img.dataset.step || 0);
+  const fallbackExts = ['png', 'jpeg', 'webp'];
+  if (step < fallbackExts.length) {
+    img.dataset.step = step + 1;
+    img.src = `Photos/${encodeURIComponent(candName)}.${fallbackExts[step]}`;
+  } else {
+    img.style.display = 'none';
+    const fallback = img.nextElementSibling;
+    if (fallback) fallback.style.display = 'flex';
+  }
+}
+
+function createCandidateAvatarNodes(candName, imgClass, fallbackClass) {
+  const img = document.createElement('img');
+  img.className = imgClass;
+  img.alt = candName;
+  img.src = `Photos/${encodeURIComponent(candName)}.jpg`;
+  img.addEventListener('error', () => handleCandidateImgError(img, candName));
+
+  const avatar = document.createElement('span');
+  avatar.className = fallbackClass;
+  avatar.textContent = getInitials(candName);
+
+  return { img, avatar };
+}
+
+/* ==================== VOTER FLOW ==================== */
 
 async function handleLogin(e) {
   e.preventDefault();
@@ -192,28 +231,6 @@ async function handleLogin(e) {
   }
 }
 
-function getInitials(name) {
-  return String(name || '')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => (part[0] ? part[0].toUpperCase() : ''))
-    .join('');
-}
-
-function handleCandidateImgError(img, candName) {
-  const step = Number(img.dataset.step || 0);
-  const fallbackExts = ['png', 'jpeg', 'webp'];
-  if (step < fallbackExts.length) {
-    img.dataset.step = step + 1;
-    img.src = `Photos/${encodeURIComponent(candName)}.${fallbackExts[step]}`;
-  } else {
-    img.style.display = 'none';
-    const fallback = img.nextElementSibling;
-    if (fallback) fallback.style.display = 'flex';
-  }
-}
-
 function renderBallot() {
   document.getElementById('voterIdentity').textContent =
     `Flat ${activeVoter.flatNo} — ${activeVoter.memberName}`;
@@ -244,15 +261,7 @@ function renderBallot() {
       radio.name = `post-${idx}`;
       radio.value = cand.name;
 
-      const img = document.createElement('img');
-      img.className = 'candidate-photo';
-      img.alt = cand.name;
-      img.src = `Photos/${encodeURIComponent(cand.name)}.jpg`;
-      img.addEventListener('error', () => handleCandidateImgError(img, cand.name));
-
-      const avatar = document.createElement('span');
-      avatar.className = 'candidate-avatar-fallback';
-      avatar.textContent = getInitials(cand.name);
+      const { img, avatar } = createCandidateAvatarNodes(cand.name, 'candidate-photo', 'candidate-avatar-fallback');
 
       const nameSpan = document.createElement('span');
       nameSpan.textContent = cand.name;
@@ -348,7 +357,7 @@ function logoutVoter() {
   document.getElementById('loginCard').classList.remove('hidden');
 }
 
-/* ==================== ADMIN PANEL & CONFIDENTIAL EXCEL EXPORT ==================== */
+/* ==================== ADMIN PANEL & OFFLINE CONTROLS ==================== */
 
 async function handleAdminLogin(e) {
   e.preventDefault();
@@ -375,11 +384,95 @@ async function handleAdminLogin(e) {
     document.getElementById('pollEndInput').value = isoToLocalInput(res.settings.pollEnd);
     pendingHeaderImage = res.settings.headerImage || '';
     updateAdminImagePreview(pendingHeaderImage);
+
+    renderOfflineFlatsUI(res.offlineFlats || []);
+    renderOfflineCountsUI(res.offlineCounts || {});
   } catch (err) {
     showAlert('adminLoginAlert', 'Admin login error: ' + err.message, 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Unlock Admin Panel';
+  }
+}
+
+function renderOfflineFlatsUI(selectedFlats) {
+  const grid = document.getElementById('offlineFlatsGrid');
+  grid.innerHTML = '';
+  const selectedSet = new Set(selectedFlats.map(String));
+
+  (appData ? appData.flats : []).forEach((f) => {
+    const isChecked = selectedSet.has(String(f.flatNo));
+    const label = document.createElement('label');
+    label.className = 'offline-flat-item' + (isChecked ? ' checked' : '');
+    label.innerHTML = `
+      <input type="checkbox" value="${escapeHtml(f.flatNo)}" ${isChecked ? 'checked' : ''} />
+      <span>Flat ${escapeHtml(f.flatNo)} — ${escapeHtml(f.memberName)}</span>
+    `;
+    label.querySelector('input').addEventListener('change', (ev) => {
+      label.classList.toggle('checked', ev.target.checked);
+    });
+    grid.appendChild(label);
+  });
+}
+
+function renderOfflineCountsUI(savedCounts) {
+  const grid = document.getElementById('offlineCountsGrid');
+  grid.innerHTML = '';
+
+  (appData ? appData.posts : []).forEach((post) => {
+    const box = document.createElement('div');
+    box.className = 'offline-post-box';
+    box.innerHTML = `<h4>${escapeHtml(post)}</h4>`;
+
+    (appData.candidatesByPost[post] || []).forEach((cand) => {
+      const val = (savedCounts[post] && savedCounts[post][cand.name]) || 0;
+      const row = document.createElement('div');
+      row.className = 'offline-cand-row';
+      row.innerHTML = `
+        <span>${escapeHtml(cand.name)}</span>
+        <input type="number" min="0" step="1" data-post="${escapeHtml(post)}" data-cand="${escapeHtml(cand.name)}" value="${val}" />
+      `;
+      box.appendChild(row);
+    });
+
+    grid.appendChild(box);
+  });
+}
+
+async function saveOfflineControls() {
+  hideAlert('adminSaveAlert');
+  const btn = document.getElementById('saveOfflineBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+
+  const offlineFlats = Array.from(document.querySelectorAll('#offlineFlatsGrid input:checked')).map((el) => el.value);
+  const offlineCounts = {};
+  document.querySelectorAll('#offlineCountsGrid input[type="number"]').forEach((input) => {
+    const post = input.dataset.post;
+    const cand = input.dataset.cand;
+    const num = Math.max(0, parseInt(input.value, 10) || 0);
+    if (!offlineCounts[post]) offlineCounts[post] = {};
+    offlineCounts[post][cand] = num;
+  });
+
+  try {
+    const res = await apiPost({
+      action: 'adminSaveOffline',
+      adminPassword: adminPasswordSession,
+      offlineFlats,
+      offlineCounts
+    });
+    if (!res.ok) {
+      showAlert('adminSaveAlert', res.message, 'error');
+      return;
+    }
+    showAlert('adminSaveAlert', res.message, 'success');
+    renderResults(res.results, res.summary);
+  } catch (err) {
+    showAlert('adminSaveAlert', 'Error saving offline votes: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Offline Voters & Counts';
   }
 }
 
@@ -465,7 +558,7 @@ async function saveAdminSettings() {
     showAlert('adminSaveAlert', 'Error saving settings: ' + err.message, 'error');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Save All Admin Settings';
+    btn.textContent = 'Save Schedule & Header Image';
   }
 }
 
@@ -525,7 +618,7 @@ async function exportResultsToExcel() {
   }
 }
 
-/* ==================== LIVE RESULTS ==================== */
+/* ==================== LIVE RESULTS (WITH CANDIDATE PHOTOS) ==================== */
 
 async function refreshResults() {
   const btn = document.getElementById('refreshBtn');
@@ -563,34 +656,53 @@ function renderResults(results, summary) {
     const card = document.createElement('div');
     card.className = 'card result-card';
 
-    let html = `<h3>${escapeHtml(post)}</h3>`;
+    const title = document.createElement('h3');
+    title.textContent = post;
+    card.appendChild(title);
+
     rows.forEach((r) => {
       const pct = totalPostVotes > 0 ? Math.round((r.votes / totalPostVotes) * 100) : 0;
-      let badge = '';
       let barClass = '';
+      if (r.votes > 0 && r.status === 'Leading') barClass = 'leading';
+      else if (r.votes > 0 && r.status === 'Tie') barClass = 'tie';
 
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'result-row';
+
+      const meta = document.createElement('div');
+      meta.className = 'result-meta';
+
+      const candInfo = document.createElement('div');
+      candInfo.className = 'result-cand-info';
+
+      const { img, avatar } = createCandidateAvatarNodes(r.candidate, 'result-photo', 'result-avatar-fallback');
+      candInfo.appendChild(img);
+      candInfo.appendChild(avatar);
+
+      const nameWrap = document.createElement('span');
+      nameWrap.textContent = r.candidate;
       if (r.votes > 0 && r.status === 'Leading') {
-        badge = '<span class="status-chip status-leading">Leading</span>';
-        barClass = 'leading';
+        nameWrap.innerHTML += '<span class="status-chip status-leading">Leading</span>';
       } else if (r.votes > 0 && r.status === 'Tie') {
-        badge = '<span class="status-chip status-tie">Tie</span>';
-        barClass = 'tie';
+        nameWrap.innerHTML += '<span class="status-chip status-tie">Tie</span>';
       }
+      candInfo.appendChild(nameWrap);
 
-      html += `
-        <div class="result-row">
-          <div class="result-meta">
-            <span>${escapeHtml(r.candidate)}${badge}</span>
-            <strong>${r.votes} (${pct}%)</strong>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill ${barClass}" style="width: ${pct}%;"></div>
-          </div>
-        </div>
-      `;
+      const countStrong = document.createElement('strong');
+      countStrong.textContent = `${r.votes} (${pct}%)`;
+
+      meta.appendChild(candInfo);
+      meta.appendChild(countStrong);
+
+      const track = document.createElement('div');
+      track.className = 'bar-track';
+      track.innerHTML = `<div class="bar-fill ${barClass}" style="width: ${pct}%;"></div>`;
+
+      rowDiv.appendChild(meta);
+      rowDiv.appendChild(track);
+      card.appendChild(rowDiv);
     });
 
-    card.innerHTML = html;
     grid.appendChild(card);
   });
 }
