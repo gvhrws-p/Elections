@@ -605,17 +605,18 @@ async function exportResultsToExcel() {
       ['Pending Flats', data.summary.pendingCount],
       ['Turnout (%)', `${data.summary.turnoutPercent}%`],
       [],
-      ['Post', 'Candidate Name', 'Votes Received', 'Vote Share (%)', 'Result Status']
+      ['Post', 'Candidate Name', 'Online Votes', 'Offline Votes', 'Total Votes', 'Vote Share (%)', 'Result Status']
     ];
 
     data.posts.forEach((post) => {
       const rows = [...(data.results[post] || [])].sort((a, b) => b.votes - a.votes);
       const totalPostVotes = rows.reduce((sum, r) => sum + r.votes, 0);
       rows.forEach((r) => {
+        const onV = r.onlineVotes !== undefined ? r.onlineVotes : r.votes;
+        const offV = r.offlineVotes !== undefined ? r.offlineVotes : 0;
         const pct = totalPostVotes > 0 ? Math.round((r.votes / totalPostVotes) * 100) : 0;
-        summaryRows.push([post, r.candidate, r.votes, `${pct}%`, r.status || '']);
+        summaryRows.push([post, r.candidate, onV, offV, r.votes, `${pct}%`, r.status || '']);
       });
-    });
 
     const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
     wsSummary['!cols'] = [{ wch: 20 }, { wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 14 }];
