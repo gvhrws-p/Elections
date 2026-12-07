@@ -366,8 +366,12 @@ body {
 .result-cand-info { display: flex; align-items: center; gap: 8px; }
 
 .result-counts { display: flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1.25; }
-.vote-split { font-size: 0.74rem; color: var(--muted); font-weight: 500; }
-
+.vote-split {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
 .submit-row { display: flex; justify-content: flex-end; margin-top: 12px; }
 .success-card { text-align: center; }
 .success-heading { color: var(--success); }
