@@ -7,452 +7,485 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Quicksand:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
-  <header class="society-header">
-    <div class="header-inner">
-      <div class="header-brand">
-        <h1 id="headerTitleText">GOLDEN VALLEY HEIGHTS</h1>
-        <p id="headerSubtitleText">Residential Welfare Society</p>
-      </div>
-      <div class="header-building">
-        <img id="headerBuildingImg" class="hidden" alt="Society Building" />
-        <svg id="buildingFallback" style="height:86px; width:auto;" viewBox="0 0 110 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Society Building">
-          <polygon points="58,8 96,26 96,94 58,94" fill="#e2e8f0" stroke="#1e293b" stroke-width="2" />
-          <polygon points="14,32 58,8 58,94 14,94" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
-          <rect x="22" y="38" width="12" height="14" fill="#C25913" />
-          <rect x="40" y="28" width="12" height="18" fill="#334155" />
-          <rect x="22" y="58" width="12" height="14" fill="#334155" />
-          <rect x="40" y="52" width="12" height="18" fill="#C25913" />
-          <rect x="66" y="34" width="10" height="14" fill="#94a3b8" />
-          <rect x="80" y="38" width="10" height="14" fill="#C25913" />
-          <rect x="66" y="56" width="10" height="14" fill="#C25913" />
-          <rect x="80" y="60" width="10" height="14" fill="#94a3b8" />
-          <rect x="34" y="78" width="14" height="16" fill="#0f172a" />
-        </svg>
-      </div>
-    </div>
+  <!-- Blank Checking Screen (prevents portal flash before K1 Live check finishes) -->
+  <div id="siteLoadingScreen" class="site-blank-screen">
+    <p class="site-loading-text">Checking portal status...</p>
+  </div>
 
-    <div class="portal-bar">
-      <div class="portal-title" id="portalTitleText">Committee Election &amp; Live Polling Portal</div>
-      <div class="portal-pills">
-        <div class="schedule-pill" id="headerSchedule">Checking schedule...</div>
-        <div class="turnout-pill" id="headerTurnout">Loading turnout...</div>
-      </div>
-    </div>
-  </header>
+  <!-- Blank Site-Offline Screen (shown exclusively when Sheet1!K1 is not "Live") -->
+  <div id="siteOfflineScreen" class="site-blank-screen hidden">
+    <p id="siteOfflineMessage" class="site-offline-message">
+      NO ELECTIONS ARE CONDUCTED in the near future. That's why the site is not LIVE
+    </p>
+  </div>
 
-  <main class="container">
-    <nav class="tabs" role="tablist">
-      <button type="button" class="tab-btn active" id="tabVote">Cast Your Vote</button>
-      <button type="button" class="tab-btn" id="tabResults">Live Results</button>
-      <button type="button" class="tab-btn" id="tabStatus">Voter Status</button>
-      <button type="button" class="tab-btn" id="tabAdmin">Admin Access</button>
-    </nav>
-
-    <!-- TAB 1: VOTING -->
-    <section id="voteSection">
-      <div id="pollWindowBanner" class="card login-card hidden status-card">
-        <h2 id="pollWindowTitle">Polling Status</h2>
-        <p id="pollWindowMsg" class="subtitle"></p>
-        <button type="button" class="btn btn-primary" id="bannerToResultsBtn">View Live Results</button>
-      </div>
-
-      <div class="card login-card" id="loginCard">
-        <h2>Voter Verification</h2>
-        <p class="subtitle">Each flat is permitted to vote once. Filter or select your flat and enter your assigned password.</p>
-        <div id="loginAlert" class="alert"></div>
-
-        <form id="loginForm">
-          <div class="form-group hidden" id="loginTowerGroup">
-            <label for="loginTowerSelect" id="loginTowerLabel">Tower / Wing</label>
-            <select id="loginTowerSelect" class="form-control">
-              <option value="all">All Towers / Wings</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="flatSearchInput">Quick Filter Flat / Name (Optional)</label>
-            <input type="text" id="flatSearchInput" class="form-control" placeholder="Type flat no. or member name to filter..." autocomplete="off" />
-          </div>
-          <div class="form-group">
-            <label for="flatSelect">Flat Number</label>
-            <select id="flatSelect" class="form-control" required>
-              <option value="">Loading flats...</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="passwordInput">Assigned Password</label>
-            <input type="password" id="passwordInput" class="form-control" placeholder="Enter your flat password" required autocomplete="off" />
-          </div>
-          <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Verify &amp; Unlock Ballot</button>
-        </form>
-      </div>
-
-      <div id="ballotContainer" class="hidden">
-        <div class="voter-banner">
-          <div>
-            <strong id="voterIdentity">Flat —</strong>
-            <div class="banner-sub" id="ballotSubtitle">Select one candidate for each post.</div>
-          </div>
-          <div class="banner-actions">
-            <span id="progressText" class="progress-text">0 / 0 Selected</span>
-            <button type="button" class="btn btn-secondary" id="logoutBtn">Cancel</button>
-          </div>
+  <!-- Main Portal Application (only visible when Sheet1!K1 is "Live") -->
+  <div id="portalApp" class="portal-app hidden">
+    <header class="society-header">
+      <div class="header-inner">
+        <div class="header-brand">
+          <h1 id="headerTitleText">GOLDEN VALLEY HEIGHTS</h1>
+          <p id="headerSubtitleText">Residential Welfare Society</p>
         </div>
-
-        <div id="ballotAlert" class="alert"></div>
-        <div id="ballotPosts"></div>
-
-        <div class="submit-row">
-          <button type="button" class="btn btn-primary" id="reviewBtn">Review &amp; Submit Vote</button>
+        <div class="header-building">
+          <img id="headerBuildingImg" class="hidden" alt="Society Building" />
+          <svg id="buildingFallback" style="height:86px; width:auto;" viewBox="0 0 110 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Society Building">
+            <polygon points="58,8 96,26 96,94 58,94" fill="#e2e8f0" stroke="#1e293b" stroke-width="2" />
+            <polygon points="14,32 58,8 58,94 14,94" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
+            <rect x="22" y="38" width="12" height="14" fill="#C25913" />
+            <rect x="40" y="28" width="12" height="18" fill="#334155" />
+            <rect x="22" y="58" width="12" height="14" fill="#334155" />
+            <rect x="40" y="52" width="12" height="18" fill="#C25913" />
+            <rect x="66" y="34" width="10" height="14" fill="#94a3b8" />
+            <rect x="80" y="38" width="10" height="14" fill="#C25913" />
+            <rect x="66" y="56" width="10" height="14" fill="#C25913" />
+            <rect x="80" y="60" width="10" height="14" fill="#94a3b8" />
+            <rect x="34" y="78" width="14" height="16" fill="#0f172a" />
+          </svg>
         </div>
       </div>
 
-      <div class="card login-card hidden success-card" id="successCard">
-        <h2 class="success-heading">Vote Recorded Successfully</h2>
-        <p id="successMessage" class="subtitle"></p>
-        <p class="lock-note">Your flat is now permanently locked from re-polling.</p>
-        <button type="button" class="btn btn-primary" id="viewResultsAfterVoteBtn">View Live Polling Results</button>
-      </div>
-    </section>
-
-    <!-- TAB 2: LIVE RESULTS -->
-    <section id="resultsSection" class="hidden">
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Total Flats</div>
-          <div class="kpi-value" id="kpiTotal">—</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Votes Cast</div>
-          <div class="kpi-value kpi-success" id="kpiVoted">—</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Pending Flats</div>
-          <div class="kpi-value" id="kpiPending">—</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Voter Turnout</div>
-          <div class="kpi-value kpi-brand" id="kpiTurnout">—</div>
+      <div class="portal-bar">
+        <div class="portal-title" id="portalTitleText">Committee Election &amp; Live Polling Portal</div>
+        <div class="portal-pills">
+          <div class="schedule-pill" id="headerSchedule">Checking schedule...</div>
+          <div class="turnout-pill" id="headerTurnout">Loading turnout...</div>
         </div>
       </div>
+    </header>
 
-      <div class="results-toolbar">
-        <h2>Live Polling Results by Post</h2>
-        <div class="banner-actions">
-          <span id="liveSyncStatus" class="banner-sub">Auto-refresh: waiting...</span>
-          <button type="button" class="btn btn-secondary" id="refreshBtn">Refresh Results</button>
-        </div>
-      </div>
+    <main class="container">
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" id="tabVote">Cast Your Vote</button>
+        <button type="button" class="tab-btn" id="tabResults">Live Results</button>
+        <button type="button" class="tab-btn" id="tabStatus">Voter Status</button>
+        <button type="button" class="tab-btn" id="tabAdmin">Admin Access</button>
+      </nav>
 
-      <div id="resultsGrid" class="results-grid"></div>
-    </section>
-
-    <!-- TAB 3: VOTER PARTICIPATION STATUS (SECRET BALLOT) -->
-    <section id="statusSection" class="hidden">
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Total Flats</div>
-          <div class="kpi-value" id="statusKpiTotal">—</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Voted (Total)</div>
-          <div class="kpi-value kpi-success" id="statusKpiVoted">—</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Voted Online</div>
-          <div class="kpi-value kpi-online" id="statusKpiOnline">—</div>
-        </div>
-        <div class="kpi-card" id="statusKpiOfflineCard">
-          <div class="kpi-label">Voted Offline</div>
-          <div class="kpi-value kpi-offline" id="statusKpiOffline">—</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Not Yet Voted</div>
-          <div class="kpi-value kpi-brand" id="statusKpiPending">—</div>
-        </div>
-      </div>
-
-      <div class="results-toolbar">
-        <div>
-          <h2>Voter Participation List</h2>
-          <p class="banner-sub">Shows who has cast their vote and the casting source only. Candidate choices remain strictly confidential.</p>
-        </div>
-        <div class="banner-actions">
-          <span id="statusSyncStatus" class="banner-sub">Auto-refresh: waiting...</span>
-          <button type="button" class="btn btn-secondary" id="statusRefreshBtn">Refresh</button>
-        </div>
-      </div>
-
-      <div class="status-filter-bar">
-        <select id="statusTowerFilter" class="form-control status-tower-select hidden">
-          <option value="all">All Towers / Wings</option>
-        </select>
-        <input type="text" id="statusSearchInput" class="form-control" placeholder="Search by flat number or resident name..." autocomplete="off" />
-        <select id="statusSourceFilter" class="form-control status-source-select">
-          <option value="all">All Voted Sources</option>
-          <option value="Online">Online Only</option>
-          <option value="Offline">Offline Only</option>
-        </select>
-      </div>
-
-      <div class="voter-status-grid">
-        <div class="card status-list-card">
-          <div class="status-card-header">
-            <h3>Votes Cast</h3>
-            <span class="status-count-pill voted" id="votedCountBadge">0</span>
-          </div>
-          <div class="status-table-wrap">
-            <table class="status-table">
-              <thead>
-                <tr>
-                  <th class="tower-col hidden" data-tower-head>Tower / Wing</th>
-                  <th>Flat No.</th>
-                  <th>Member Name</th>
-                  <th>Source</th>
-                </tr>
-              </thead>
-              <tbody id="votedListBody">
-                <tr><td colspan="3" class="empty-cell">Loading...</td></tr>
-              </tbody>
-            </table>
-          </div>
+      <!-- TAB 1: VOTING -->
+      <section id="voteSection">
+        <div id="pollWindowBanner" class="card login-card hidden status-card">
+          <h2 id="pollWindowTitle">Polling Status</h2>
+          <p id="pollWindowMsg" class="subtitle"></p>
+          <button type="button" class="btn btn-primary" id="bannerToResultsBtn">View Live Results</button>
         </div>
 
-        <div class="card status-list-card">
-          <div class="status-card-header">
-            <h3>Not Yet Voted</h3>
-            <span class="status-count-pill pending" id="notVotedCountBadge">0</span>
-          </div>
-          <div class="status-table-wrap">
-            <table class="status-table">
-              <thead>
-                <tr>
-                  <th class="tower-col hidden" data-tower-head>Tower / Wing</th>
-                  <th>Flat No.</th>
-                  <th>Member Name</th>
-                </tr>
-              </thead>
-              <tbody id="notVotedListBody">
-                <tr><td colspan="2" class="empty-cell">Loading...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
+        <div class="card login-card" id="loginCard">
+          <h2>Voter Verification</h2>
+          <p class="subtitle">Each flat is permitted to vote once. Filter or select your flat and enter your assigned password.</p>
+          <div id="loginAlert" class="alert"></div>
 
-    <!-- TAB 4: ADMIN ACCESS -->
-    <section id="adminSection" class="hidden">
-      <div class="card login-card" id="adminLoginCard">
-        <h2>Election Admin Login</h2>
-        <p class="subtitle">Sign in to manage voting mode, header/footer appearance, schedule, offline votes, and Excel exports.</p>
-        <div id="adminLoginAlert" class="alert"></div>
-
-        <form id="adminLoginForm">
-          <div class="form-group">
-            <label for="adminPasswordInput">Admin Password</label>
-            <input type="password" id="adminPasswordInput" class="form-control" placeholder="Enter Admin Password" required autocomplete="off" />
-          </div>
-          <button type="submit" class="btn btn-primary btn-full" id="adminLoginBtn">Unlock Admin Panel</button>
-        </form>
-      </div>
-
-      <div id="adminDashboard" class="hidden">
-        <div class="voter-banner">
-          <div>
-            <strong>Election Admin Controls</strong>
-            <div class="banner-sub">Changes save directly to your Google Sheet and apply immediately to all voters.</div>
-          </div>
-          <button type="button" class="btn btn-secondary" id="adminLogoutBtn">Lock Admin Panel</button>
-        </div>
-
-        <div id="adminSaveAlert" class="alert"></div>
-
-        <div class="admin-grid">
-          <div class="card">
-            <h2>1. Voting Mode &amp; Polling Schedule</h2>
-            <p class="subtitle">Choose whether results track Online votes only or Online + Offline combined, and set polling hours.</p>
-
-            <div class="form-group">
-              <label>Election Voting Mode</label>
-              <div class="mode-toggle-group">
-                <label class="mode-option">
-                  <input type="radio" name="votingMode" id="modeOnlineOnly" value="online" />
-                  <span>Online Only</span>
-                </label>
-                <label class="mode-option">
-                  <input type="radio" name="votingMode" id="modeOnlineOffline" value="online_offline" checked />
-                  <span>Online + Offline</span>
-                </label>
-              </div>
-              <small class="field-hint">In <strong>Online Only</strong> mode, Live Results, Voter Status, and Excel show only online data (Offline labels/counts are hidden). Switching saves automatically.</small>
-            </div>
-
-            <div class="form-group">
-              <label for="pollStartInput">Polling Start Date &amp; Time</label>
-              <input type="datetime-local" id="pollStartInput" class="form-control" />
-            </div>
-
-            <div class="form-group">
-              <label for="pollEndInput">Polling End Date &amp; Time</label>
-              <input type="datetime-local" id="pollEndInput" class="form-control" />
-            </div>
-
-            <button type="button" class="btn btn-secondary" id="clearScheduleBtn">Clear Schedule (Always Open)</button>
-          </div>
-
-          <div class="card">
-            <h2>2. Header Building Image</h2>
-            <p class="subtitle">Upload a building photo (PNG/JPG) to replace the default icon in the top-right header.</p>
-
-            <div class="image-preview-box">
-              <img id="adminImagePreview" class="hidden" alt="Header Preview" />
-              <span id="adminPreviewEmpty" class="preview-empty">Using default building icon</span>
-            </div>
-
-            <div class="form-group">
-              <label for="headerImageInput">Choose Image File</label>
-              <input type="file" id="headerImageInput" class="form-control" accept="image/png, image/jpeg, image/webp" />
-            </div>
-
-            <button type="button" class="btn btn-secondary" id="removeImageBtn">Reset to Default Icon</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>3. Header &amp; Footer Content &amp; Text Colors</h2>
-          <p class="subtitle">Customize the society name, subtitle, footer details, and text colors displayed across the portal.</p>
-
-          <div class="branding-grid">
-            <div class="form-group">
-              <label for="editHeaderTitle">Header Main Title</label>
-              <div class="input-with-color">
-                <input type="text" id="editHeaderTitle" class="form-control" placeholder="GOLDEN VALLEY HEIGHTS" />
-                <input type="color" id="editHeaderTitleColor" class="color-picker" title="Header Title Text Color" value="#C25913" />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="editHeaderSubtitle">Header Subtitle</label>
-              <div class="input-with-color">
-                <input type="text" id="editHeaderSubtitle" class="form-control" placeholder="Residential Welfare Society" />
-                <input type="color" id="editHeaderSubtitleColor" class="color-picker" title="Header Subtitle Text Color" value="#000000" />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="editPortalTitle">Portal Sub-Bar Title</label>
-              <input type="text" id="editPortalTitle" class="form-control" placeholder="Committee Election & Live Polling Portal" />
-            </div>
-
-            <div class="form-group">
-              <label for="editFooterTextColor">Footer Text Color</label>
-              <div class="color-row">
-                <input type="color" id="editFooterTextColor" class="color-picker" title="Footer Text Color" value="#000000" />
-                <span class="color-hex-label" id="footerColorHex">#000000</span>
-              </div>
-            </div>
-
-            <div class="form-group full-span">
-              <label for="editFooterAddress">Footer Address</label>
-              <input type="text" id="editFooterAddress" class="form-control" placeholder="Society Address" />
-            </div>
-
-            <div class="form-group">
-              <label for="editFooterEmail">Footer Email</label>
-              <input type="email" id="editFooterEmail" class="form-control" placeholder="society@example.com" />
-            </div>
-
-            <div class="form-group">
-              <label for="editFooterSan">Sanstha Aadhaar Number (SAN)</label>
-              <input type="text" id="editFooterSan" class="form-control" placeholder="SAN Number" />
-            </div>
-
-            <div class="form-group">
-              <label for="editFooterReg">Society Registration Number</label>
-              <input type="text" id="editFooterReg" class="form-control" placeholder="Registration Number" />
-            </div>
-          </div>
-
-          <div class="action-bar-split">
-            <button type="button" class="btn btn-secondary" id="resetColorsBtn">Reset Default Colors</button>
-            <button type="button" class="btn btn-primary" id="saveAdminSettingsBtn">Save Mode, Schedule &amp; Appearance</button>
-          </div>
-        </div>
-
-        <div id="offlineDisabledNote" class="card offline-note-card hidden">
-          <strong>Offline Voting Controls Hidden:</strong> Voting Mode is currently set to <strong>Online Only</strong>. Switch to <strong>Online + Offline</strong> above to exclude offline flats or enter manual offline vote counts.
-        </div>
-
-        <div id="offlineAdminWrapper">
-          <div class="card">
-            <div class="status-card-header">
-              <h2>4. Offline Voting — Exclude Flat Members</h2>
-              <span class="status-count-pill pending" id="offlineSelectedCount">0 marked offline</span>
-            </div>
-            <p class="subtitle">Check any flat member who voted offline. Their online vote will be blocked and excluded from calculations.</p>
-            <div class="offline-filter-row form-group">
-              <select id="offlineTowerFilter" class="form-control status-tower-select hidden">
+          <form id="loginForm">
+            <div class="form-group hidden" id="loginTowerGroup">
+              <label for="loginTowerSelect" id="loginTowerLabel">Tower / Wing</label>
+              <select id="loginTowerSelect" class="form-control">
                 <option value="all">All Towers / Wings</option>
               </select>
-              <input type="text" id="offlineFlatSearchInput" class="form-control" placeholder="Search flat number or member name..." autocomplete="off" />
             </div>
-            <div id="offlineFlatsGrid" class="offline-flats-grid"></div>
+            <div class="form-group">
+              <label for="flatSearchInput">Quick Filter Flat / Name (Optional)</label>
+              <input type="text" id="flatSearchInput" class="form-control" placeholder="Type flat no. or member name to filter..." autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="flatSelect">Flat Number</label>
+              <select id="flatSelect" class="form-control" required>
+                <option value="">Loading flats...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="passwordInput">Assigned Password</label>
+              <input type="password" id="passwordInput" class="form-control" placeholder="Enter your flat password" required autocomplete="off" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Verify &amp; Unlock Ballot</button>
+          </form>
+        </div>
+
+        <div id="ballotContainer" class="hidden">
+          <div class="voter-banner">
+            <div>
+              <strong id="voterIdentity">Flat —</strong>
+              <div class="banner-sub" id="ballotSubtitle">Select one candidate for each post.</div>
+            </div>
+            <div class="banner-actions">
+              <span id="progressText" class="progress-text">0 / 0 Selected</span>
+              <button type="button" class="btn btn-secondary" id="logoutBtn">Cancel</button>
+            </div>
+          </div>
+
+          <div id="ballotAlert" class="alert"></div>
+          <div id="ballotPosts"></div>
+
+          <div class="submit-row">
+            <button type="button" class="btn btn-primary" id="reviewBtn">Review &amp; Submit Vote</button>
+          </div>
+        </div>
+
+        <div class="card login-card hidden success-card" id="successCard">
+          <h2 class="success-heading">Vote Recorded Successfully</h2>
+          <p id="successMessage" class="subtitle"></p>
+          <p class="lock-note">Your flat is now permanently locked from re-polling.</p>
+          <button type="button" class="btn btn-primary" id="viewResultsAfterVoteBtn">View Live Polling Results</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: LIVE RESULTS -->
+      <section id="resultsSection" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Flats</div>
+            <div class="kpi-value" id="kpiTotal">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Votes Cast</div>
+            <div class="kpi-value kpi-success" id="kpiVoted">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Pending Flats</div>
+            <div class="kpi-value" id="kpiPending">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Voter Turnout</div>
+            <div class="kpi-value kpi-brand" id="kpiTurnout">—</div>
+          </div>
+        </div>
+
+        <div class="results-toolbar">
+          <h2>Live Polling Results by Post</h2>
+          <div class="banner-actions">
+            <span id="liveSyncStatus" class="banner-sub">Auto-refresh: waiting...</span>
+            <button type="button" class="btn btn-secondary" id="refreshBtn">Refresh Results</button>
+          </div>
+        </div>
+
+        <div id="resultsGrid" class="results-grid"></div>
+      </section>
+
+      <!-- TAB 3: VOTER PARTICIPATION STATUS (SEPARATE ONLINE / OFFLINE / PENDING COLUMNS) -->
+      <section id="statusSection" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Flats</div>
+            <div class="kpi-value" id="statusKpiTotal">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Voted (Total)</div>
+            <div class="kpi-value kpi-success" id="statusKpiVoted">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Voted Online</div>
+            <div class="kpi-value kpi-online" id="statusKpiOnline">—</div>
+          </div>
+          <div class="kpi-card" id="statusKpiOfflineCard">
+            <div class="kpi-label">Voted Offline</div>
+            <div class="kpi-value kpi-offline" id="statusKpiOffline">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Not Yet Voted</div>
+            <div class="kpi-value kpi-brand" id="statusKpiPending">—</div>
+          </div>
+        </div>
+
+        <div class="results-toolbar">
+          <div>
+            <h2>Voter Participation List</h2>
+            <p class="banner-sub">Online voters, offline voters, and pending flats are separated below. Candidate choices remain strictly confidential.</p>
+          </div>
+          <div class="banner-actions">
+            <span id="statusSyncStatus" class="banner-sub">Auto-refresh: waiting...</span>
+            <button type="button" class="btn btn-secondary" id="statusRefreshBtn">Refresh</button>
+          </div>
+        </div>
+
+        <div class="status-filter-bar">
+          <select id="statusTowerFilter" class="form-control status-tower-select hidden">
+            <option value="all">All Towers / Wings</option>
+          </select>
+          <input type="text" id="statusSearchInput" class="form-control" placeholder="Search by flat number or resident name..." autocomplete="off" />
+        </div>
+
+        <div id="voterStatusGrid" class="voter-status-grid">
+          <!-- Column 1: Voted Online -->
+          <div class="card status-list-card status-card-online" id="onlineVotedCard">
+            <div class="status-card-header">
+              <h3>Voted Online</h3>
+              <span class="status-count-pill online" id="onlineVotedCountBadge">0</span>
+            </div>
+            <div class="status-table-wrap">
+              <table class="status-table">
+                <thead>
+                  <tr>
+                    <th class="tower-col hidden" data-tower-head>Tower / Wing</th>
+                    <th>Flat No.</th>
+                    <th>Member Name</th>
+                  </tr>
+                </thead>
+                <tbody id="onlineVotedListBody">
+                  <tr><td colspan="2" class="empty-cell">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Column 2: Voted Offline (Hidden in Online Only mode) -->
+          <div class="card status-list-card status-card-offline" id="offlineVotedCard">
+            <div class="status-card-header">
+              <h3>Voted Offline</h3>
+              <span class="status-count-pill offline" id="offlineVotedCountBadge">0</span>
+            </div>
+            <div class="status-table-wrap">
+              <table class="status-table">
+                <thead>
+                  <tr>
+                    <th class="tower-col hidden" data-tower-head>Tower / Wing</th>
+                    <th>Flat No.</th>
+                    <th>Member Name</th>
+                  </tr>
+                </thead>
+                <tbody id="offlineVotedListBody">
+                  <tr><td colspan="2" class="empty-cell">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Column 3: Not Yet Voted -->
+          <div class="card status-list-card status-card-pending" id="notVotedCard">
+            <div class="status-card-header">
+              <h3>Not Yet Voted</h3>
+              <span class="status-count-pill pending" id="notVotedCountBadge">0</span>
+            </div>
+            <div class="status-table-wrap">
+              <table class="status-table">
+                <thead>
+                  <tr>
+                    <th class="tower-col hidden" data-tower-head>Tower / Wing</th>
+                    <th>Flat No.</th>
+                    <th>Member Name</th>
+                  </tr>
+                </thead>
+                <tbody id="notVotedListBody">
+                  <tr><td colspan="2" class="empty-cell">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ADMIN ACCESS -->
+      <section id="adminSection" class="hidden">
+        <div class="card login-card" id="adminLoginCard">
+          <h2>Election Admin Login</h2>
+          <p class="subtitle">Sign in to manage voting mode, header/footer appearance, schedule, offline votes, and Excel exports.</p>
+          <div id="adminLoginAlert" class="alert"></div>
+
+          <form id="adminLoginForm">
+            <div class="form-group">
+              <label for="adminPasswordInput">Admin Password</label>
+              <input type="password" id="adminPasswordInput" class="form-control" placeholder="Enter Admin Password" required autocomplete="off" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-full" id="adminLoginBtn">Unlock Admin Panel</button>
+          </form>
+        </div>
+
+        <div id="adminDashboard" class="hidden">
+          <div class="voter-banner">
+            <div>
+              <strong>Election Admin Controls</strong>
+              <div class="banner-sub">Changes save directly to your Google Sheet and apply immediately to all voters.</div>
+            </div>
+            <button type="button" class="btn btn-secondary" id="adminLogoutBtn">Lock Admin Panel</button>
+          </div>
+
+          <div id="adminSaveAlert" class="alert"></div>
+
+          <div class="admin-grid">
+            <div class="card">
+              <h2>1. Voting Mode &amp; Polling Schedule</h2>
+              <p class="subtitle">Choose whether results track Online votes only or Online + Offline combined, and set polling hours.</p>
+
+              <div class="form-group">
+                <label>Election Voting Mode</label>
+                <div class="mode-toggle-group">
+                  <label class="mode-option">
+                    <input type="radio" name="votingMode" id="modeOnlineOnly" value="online" />
+                    <span>Online Only</span>
+                  </label>
+                  <label class="mode-option">
+                    <input type="radio" name="votingMode" id="modeOnlineOffline" value="online_offline" checked />
+                    <span>Online + Offline</span>
+                  </label>
+                </div>
+                <small class="field-hint">In <strong>Online Only</strong> mode, Live Results, Voter Status, and Excel show only online data (Offline labels/columns are hidden). Switching saves automatically.</small>
+              </div>
+
+              <div class="form-group">
+                <label for="pollStartInput">Polling Start Date &amp; Time</label>
+                <input type="datetime-local" id="pollStartInput" class="form-control" />
+              </div>
+
+              <div class="form-group">
+                <label for="pollEndInput">Polling End Date &amp; Time</label>
+                <input type="datetime-local" id="pollEndInput" class="form-control" />
+              </div>
+
+              <button type="button" class="btn btn-secondary" id="clearScheduleBtn">Clear Schedule (Always Open)</button>
+            </div>
+
+            <div class="card">
+              <h2>2. Header Building Image</h2>
+              <p class="subtitle">Upload a building photo (PNG/JPG) to replace the default icon in the top-right header.</p>
+
+              <div class="image-preview-box">
+                <img id="adminImagePreview" class="hidden" alt="Header Preview" />
+                <span id="adminPreviewEmpty" class="preview-empty">Using default building icon</span>
+              </div>
+
+              <div class="form-group">
+                <label for="headerImageInput">Choose Image File</label>
+                <input type="file" id="headerImageInput" class="form-control" accept="image/png, image/jpeg, image/webp" />
+              </div>
+
+              <button type="button" class="btn btn-secondary" id="removeImageBtn">Reset to Default Icon</button>
+            </div>
           </div>
 
           <div class="card">
-            <h2>5. Offline Vote Counts — Manual Entry</h2>
-            <p class="subtitle">Enter the number of offline votes received by each candidate. These are displayed separately and added to totals.</p>
-            <div id="offlineCountsGrid" class="offline-counts-grid"></div>
-            <div class="submit-row" style="margin-top: 18px;">
-              <button type="button" class="btn btn-primary" id="saveOfflineBtn">Save Offline Voters &amp; Counts</button>
+            <h2>3. Header &amp; Footer Content &amp; Text Colors</h2>
+            <p class="subtitle">Customize the society name, subtitle, footer details, and text colors displayed across the portal.</p>
+
+            <div class="branding-grid">
+              <div class="form-group">
+                <label for="editHeaderTitle">Header Main Title</label>
+                <div class="input-with-color">
+                  <input type="text" id="editHeaderTitle" class="form-control" placeholder="GOLDEN VALLEY HEIGHTS" />
+                  <input type="color" id="editHeaderTitleColor" class="color-picker" title="Header Title Text Color" value="#C25913" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="editHeaderSubtitle">Header Subtitle</label>
+                <div class="input-with-color">
+                  <input type="text" id="editHeaderSubtitle" class="form-control" placeholder="Residential Welfare Society" />
+                  <input type="color" id="editHeaderSubtitleColor" class="color-picker" title="Header Subtitle Text Color" value="#000000" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="editPortalTitle">Portal Sub-Bar Title</label>
+                <input type="text" id="editPortalTitle" class="form-control" placeholder="Committee Election & Live Polling Portal" />
+              </div>
+
+              <div class="form-group">
+                <label for="editFooterTextColor">Footer Text Color</label>
+                <div class="color-row">
+                  <input type="color" id="editFooterTextColor" class="color-picker" title="Footer Text Color" value="#000000" />
+                  <span class="color-hex-label" id="footerColorHex">#000000</span>
+                </div>
+              </div>
+
+              <div class="form-group full-span">
+                <label for="editFooterAddress">Footer Address</label>
+                <input type="text" id="editFooterAddress" class="form-control" placeholder="Society Address" />
+              </div>
+
+              <div class="form-group">
+                <label for="editFooterEmail">Footer Email</label>
+                <input type="email" id="editFooterEmail" class="form-control" placeholder="society@example.com" />
+              </div>
+
+              <div class="form-group">
+                <label for="editFooterSan">Sanstha Aadhaar Number (SAN)</label>
+                <input type="text" id="editFooterSan" class="form-control" placeholder="SAN Number" />
+              </div>
+
+              <div class="form-group">
+                <label for="editFooterReg">Society Registration Number</label>
+                <input type="text" id="editFooterReg" class="form-control" placeholder="Registration Number" />
+              </div>
+            </div>
+
+            <div class="action-bar-split">
+              <button type="button" class="btn btn-secondary" id="resetColorsBtn">Reset Default Colors</button>
+              <button type="button" class="btn btn-primary" id="saveAdminSettingsBtn">Save Mode, Schedule &amp; Appearance</button>
             </div>
           </div>
-        </div>
 
-        <div class="card export-card">
-          <div>
-            <h2>6. Export Election Results to Excel</h2>
-            <p class="subtitle" style="margin-bottom: 0;">
-              Downloads a formatted <strong>.xlsx</strong> workbook with Candidate Results and Voter Participation (individual candidate choices remain confidential and are never exported).
-            </p>
+          <div id="offlineDisabledNote" class="card offline-note-card hidden">
+            <strong>Offline Voting Controls Hidden:</strong> Voting Mode is currently set to <strong>Online Only</strong>. Switch to <strong>Online + Offline</strong> above to exclude offline flats or enter manual offline vote counts.
           </div>
-          <button type="button" class="btn btn-success" id="exportExcelBtn">Export Results (.xlsx)</button>
+
+          <div id="offlineAdminWrapper">
+            <div class="card">
+              <div class="status-card-header">
+                <h2>4. Offline Voting — Exclude Flat Members</h2>
+                <span class="status-count-pill offline" id="offlineSelectedCount">0 marked offline</span>
+              </div>
+              <p class="subtitle">Check any flat member who voted offline. Their online vote will be blocked and excluded from calculations.</p>
+              <div class="offline-filter-row form-group">
+                <select id="offlineTowerFilter" class="form-control status-tower-select hidden">
+                  <option value="all">All Towers / Wings</option>
+                </select>
+                <input type="text" id="offlineFlatSearchInput" class="form-control" placeholder="Search flat number or member name..." autocomplete="off" />
+              </div>
+              <div id="offlineFlatsGrid" class="offline-flats-grid"></div>
+            </div>
+
+            <div class="card">
+              <h2>5. Offline Vote Counts — Manual Entry</h2>
+              <p class="subtitle">Enter the number of offline votes received by each candidate. These are displayed separately and added to totals.</p>
+              <div id="offlineCountsGrid" class="offline-counts-grid"></div>
+              <div class="submit-row" style="margin-top: 18px;">
+                <button type="button" class="btn btn-primary" id="saveOfflineBtn">Save Offline Voters &amp; Counts</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card export-card">
+            <div>
+              <h2>6. Export Election Results to Excel</h2>
+              <p class="subtitle" style="margin-bottom: 0;">
+                Downloads a formatted <strong>.xlsx</strong> workbook with Candidate Results and Voter Participation (individual candidate choices remain confidential and are never exported).
+              </p>
+            </div>
+            <button type="button" class="btn btn-success" id="exportExcelBtn">Export Results (.xlsx)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="society-footer">
+      <div class="footer-inner" id="footerInner">
+        <div class="footer-address" id="footerAddressText">
+          Plot No 101-103, Rodu Ram Nagar, Patrakar Colony, Mansarovar, Jaipur, Rajasthan. 302020
+        </div>
+        <div class="footer-email" id="footerEmailRow">
+          Email at: <a id="footerEmailLink" href="mailto:gvhrw.society.jpr@gmail.com">gvhrw.society.jpr@gmail.com</a>
+        </div>
+        <div class="footer-reg" id="footerRegRow">
+          <span id="footerSanWrap"><span class="san-label">Sanstha Aadhaar Number (SAN):</span> <span id="footerSanText">8006540008000538</span></span>
+          <span id="footerRegWrap"><span class="reg-label">Society Registration Number:</span> <span id="footerRegText">COOP/2024/JAIPUR/500098</span></span>
         </div>
       </div>
-    </section>
-  </main>
+    </footer>
 
-  <footer class="society-footer">
-    <div class="footer-inner" id="footerInner">
-      <div class="footer-address" id="footerAddressText">
-        Plot No 101-103, Rodu Ram Nagar, Patrakar Colony, Mansarovar, Jaipur, Rajasthan. 302020
-      </div>
-      <div class="footer-email" id="footerEmailRow">
-        Email at: <a id="footerEmailLink" href="mailto:gvhrw.society.jpr@gmail.com">gvhrw.society.jpr@gmail.com</a>
-      </div>
-      <div class="footer-reg" id="footerRegRow">
-        <span id="footerSanWrap"><span class="san-label">Sanstha Aadhaar Number (SAN):</span> <span id="footerSanText">8006540008000538</span></span>
-        <span id="footerRegWrap"><span class="reg-label">Society Registration Number:</span> <span id="footerRegText">COOP/2024/JAIPUR/500098</span></span>
-      </div>
-    </div>
-  </footer>
-
-  <div class="modal-backdrop" id="reviewModal">
-    <div class="modal">
-      <h3>Confirm Your Ballot</h3>
-      <p class="modal-warning">Warning: Once submitted, your vote is final and cannot be changed or re-polled.</p>
-      <ul class="review-list" id="reviewList"></ul>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" id="closeModalBtn">Go Back</button>
-        <button type="button" class="btn btn-primary" id="confirmSubmitBtn">Confirm &amp; Lock Vote</button>
+    <div class="modal-backdrop" id="reviewModal">
+      <div class="modal">
+        <h3>Confirm Your Ballot</h3>
+        <p class="modal-warning">Warning: Once submitted, your vote is final and cannot be changed or re-polled.</p>
+        <ul class="review-list" id="reviewList"></ul>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="closeModalBtn">Go Back</button>
+          <button type="button" class="btn btn-primary" id="confirmSubmitBtn">Confirm &amp; Lock Vote</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <script src="script.js?v=9"></script>
+  <script src="script.js?v=10"></script>
 </body>
 </html>
