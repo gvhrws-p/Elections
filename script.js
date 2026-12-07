@@ -842,6 +842,21 @@ async function exportResultsToExcel() {
 
 /* ==================== LIVE RESULTS (AUTO-REFRESH + MODE-AWARE) ==================== */
 
+function updateLiveSyncStatus(state) {
+  const el = document.getElementById('liveSyncStatus');
+  if (!el) return;
+  if (state === 'error') {
+    el.textContent = 'Auto-refresh: retrying...';
+    return;
+  }
+  const timeStr = new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+  el.textContent = `Auto-refresh (${AUTO_REFRESH_MS / 1000}s) · Updated ${timeStr}`;
+}
+
 async function refreshResults(isAuto = false) {
   if (isRefreshingResults) return;
   isRefreshingResults = true;
@@ -872,9 +887,13 @@ async function refreshResults(isAuto = false) {
         renderResults(data.results, data.summary, currentVotingMode);
         applyPollStatus(data.pollStatus);
       }
+      updateLiveSyncStatus('ok');
+    } else {
+      updateLiveSyncStatus('error');
     }
   } catch (err) {
-    if (!isAuto) console.error('Refresh error:', err);
+    console.error('Refresh error:', err);
+    updateLiveSyncStatus('error');
   } finally {
     isRefreshingResults = false;
     if (!isAuto && btn) {
