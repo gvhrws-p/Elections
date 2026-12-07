@@ -171,11 +171,22 @@ function getInitials(name) {
 }
 
 function handleCandidateImgError(img, candName) {
+  const clean = String(candName || '').trim();
+  const enc = encodeURIComponent(clean);
+  const candidates = [
+    `Photos/${enc}.png`,
+    `Photos/${enc}.JPG`,
+    `Photos/${enc}.PNG`,
+    `Photos/${enc}.jpeg`,
+    `Photos/${enc}.webp`,
+    `photos/${enc}.jpg`,
+    `photos/${enc}.png`,
+    `photos/${enc}.JPG`
+  ];
   const step = Number(img.dataset.step || 0);
-  const fallbackExts = ['png', 'jpeg', 'webp'];
-  if (step < fallbackExts.length) {
+  if (step < candidates.length) {
     img.dataset.step = step + 1;
-    img.src = `Photos/${encodeURIComponent(candName)}.${fallbackExts[step]}`;
+    img.src = candidates[step];
   } else {
     img.style.display = 'none';
     const fallback = img.nextElementSibling;
@@ -184,19 +195,19 @@ function handleCandidateImgError(img, candName) {
 }
 
 function createCandidateAvatarNodes(candName, imgClass, fallbackClass) {
+  const clean = String(candName || '').trim();
   const img = document.createElement('img');
   img.className = imgClass;
-  img.alt = candName;
-  img.src = `Photos/${encodeURIComponent(candName)}.jpg`;
-  img.addEventListener('error', () => handleCandidateImgError(img, candName));
+  img.alt = clean;
+  img.src = `Photos/${encodeURIComponent(clean)}.jpg`;
+  img.addEventListener('error', () => handleCandidateImgError(img, clean));
 
   const avatar = document.createElement('span');
   avatar.className = fallbackClass;
-  avatar.textContent = getInitials(candName);
+  avatar.textContent = getInitials(clean);
 
   return { img, avatar };
 }
-
 /* ==================== VOTER FLOW ==================== */
 
 async function handleLogin(e) {
