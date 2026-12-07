@@ -50,6 +50,7 @@ body {
 }
 
 .site-loading-text {
+  max-width: 620px;
   font-size: 0.95rem;
   color: var(--muted);
   font-weight: 500;
