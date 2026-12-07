@@ -83,8 +83,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function apiGet(action) {
-  const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
+  const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
     method: 'GET',
+    cache: 'no-store',
     redirect: 'follow'
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
