@@ -2,7 +2,7 @@
  * Golden Valley Heights RWS — Frontend Logic + Admin Panel + Offline Voting + Excel Export
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycbw8EFpN1_AP-yy599Uyfb-9DbqZY9MmlmCAT14XOGXHCPt4M26yLnh5qDOqSdhrtWrl/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzSwHHUBre33C3Z3ibcB3dDPppzbC8KUKbUOhFmwBONVoC6RNaHMMp59QaPJ3PbUmGC/exec';
 
 let appData = null;
 let activeVoter = null;
