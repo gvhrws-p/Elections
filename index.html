@@ -491,15 +491,6 @@
       </div>
     </div>
   </div>
-
-  <script src="script.js?v=13"></script>
-  <script>
-    if (!window.__PORTAL_SCRIPT_LOADED) {
-      var el = document.getElementById('siteLoadingText');
-      if (el) {
-        el.textContent = 'Startup error: script.js failed to load or has a syntax error (check the single quotes around API_URL on line 6 of script.js).';
-      }
-    }
-  </script>
-</body>
+<script src="script.js?v=14" onerror="var el=document.getElementById('siteLoadingText');if(el)el.textContent='Error: script.js could not be loaded.';"></script>
+ </body>
 </html>
