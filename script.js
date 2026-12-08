@@ -2,7 +2,7 @@
  * Golden Valley Heights RWS — Complete Scalable Election Portal Logic
  * Paste your deployed Google Apps Script Web App URL (/exec) below.
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzZvZkjg0Wkgbhoctwd8j7m0iQmrYlh6PJBOVXe79E7Lq7wbi4X22XeJ0bOZF5PazIt/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzkdc1Kv3g4eE8AUsjfwacui2cptwKzqWGOpKe0LvootInlYc7hVcP5VKoKDaZTJ742/exec';
 
 const DEFAULT_OFFLINE_MESSAGE = "NO ELECTIONS ARE CONDUCTED in the near future. That's why the site is not LIVE";
 
@@ -21,11 +21,13 @@ let adminPasswordSession = '';
 let pendingHeaderImage = '';
 let currentVotingMode = 'online_offline';
 
-// Auto-refresh interval in milliseconds (3000 = 3s; use 8000-15000 for 200+ concurrent viewers)
 const AUTO_REFRESH_MS = 3000;
 let resultsPollTimer = null;
 let isRefreshingResults = false;
 let lastResultsSignature = '';
+
+const ADMIN_INACTIVITY_MS = 2 * 60 * 1000;
+let adminInactivityTimer = null;
 
 function bind(id, eventName, handler) {
   const el = document.getElementById(id);
@@ -74,7 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     bind('adminLoginForm', 'submit', handleAdminLogin);
-    bind('adminLogoutBtn', 'click', handleAdminLogout);
+    bind('adminLogoutBtn', 'click', () => handleAdminLogout(false));
     bind('headerImageInput', 'change', handleImageSelect);
     bind('removeImageBtn', 'click', resetAdminImage);
     bind('clearScheduleBtn', 'click', () => {
@@ -109,7 +111,12 @@ document.addEventListener('DOMContentLoaded', () => {
     bind('clearOfflineCountsBtn', 'click', clearOfflineCounts);
     bind('saveAdminSettingsBtn', 'click', saveAdminSettings);
     bind('saveOfflineBtn', 'click', () => saveOfflineControls());
+    bind('changeAdminPwdBtn', 'click', handleChangeAdminPassword);
     bind('exportExcelBtn', 'click', exportResultsToExcel);
+
+    ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'input'].forEach((evtName) => {
+      document.addEventListener(evtName, resetAdminInactivityTimer, { passive: true });
+    });
 
     if (!API_URL || API_URL.includes('PASTE_YOUR_GOOGLE_APPS_SCRIPT')) {
       showPortalApp();
@@ -126,10 +133,29 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+/* ==================== ADMIN 2-MINUTE INACTIVITY AUTO-LOCK ==================== */
+
+function resetAdminInactivityTimer() {
+  if (!adminPasswordSession) return;
+  if (adminInactivityTimer) clearTimeout(adminInactivityTimer);
+  adminInactivityTimer = setTimeout(() => {
+    handleAdminLogout(true);
+  }, ADMIN_INACTIVITY_MS);
+}
+
+function stopAdminInactivityTimer() {
+  if (adminInactivityTimer) {
+    clearTimeout(adminInactivityTimer);
+    adminInactivityTimer = null;
+  }
+}
+
 /* ==================== MASTER K1 LIVE / OFFLINE GATE ==================== */
 
 function showSiteOffline(message) {
   stopResultsAutoRefresh();
+  stopAdminInactivityTimer();
+  adminPasswordSession = '';
   document.getElementById('siteLoadingScreen').classList.add('hidden');
   document.getElementById('portalApp').classList.add('hidden');
   document.getElementById('siteOfflineMessage').textContent = message || DEFAULT_OFFLINE_MESSAGE;
@@ -276,7 +302,7 @@ function applyTowerConfig(towers, label) {
   });
 }
 
-/* ==================== BRANDING & APPEARANCE ==================== */
+/* ==================== BRANDING & DOCUMENT TITLE ==================== */
 
 function applyBranding(settings) {
   if (!settings) return;
@@ -286,10 +312,19 @@ function applyBranding(settings) {
   const subEl = document.getElementById('headerSubtitleText');
   const portalEl = document.getElementById('portalTitleText');
 
-  if (settings.headerTitle !== undefined) {
-    titleEl.textContent = settings.headerTitle || 'GOLDEN VALLEY HEIGHTS';
-    document.title = `${titleEl.textContent} — Election Portal`;
-  }
+  const rawTitle = (settings.headerTitle !== undefined && settings.headerTitle !== '')
+    ? settings.headerTitle
+    : 'GOLDEN VALLEY HEIGHTS';
+  titleEl.textContent = rawTitle;
+
+  const regType = (settings.societyRegType === 'NON-RWA') ? 'NON-RWA' : 'RWA';
+  const formattedTitleBase = rawTitle
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  document.title = regType === 'RWA'
+    ? `${formattedTitleBase} RWA — Election Portal`
+    : `${formattedTitleBase} — Election Portal`;
+
   if (settings.headerTitleColor) titleEl.style.color = settings.headerTitleColor;
 
   if (settings.headerSubtitle !== undefined) {
@@ -595,13 +630,12 @@ function launchCelebration() {
     }
   }
 
-  // Triple confetti explosion across the screen
   spawnBurst(width * 0.25, height * 0.32, 75, 4, 14);
   spawnBurst(width * 0.5, height * 0.26, 95, 5, 16);
   spawnBurst(width * 0.75, height * 0.32, 75, 4, 14);
 
   const startTime = performance.now();
-  const rainDuration = 4500; // Sprinkle celebration rain for 4.5 seconds
+  const rainDuration = 4500;
 
   function animate(now) {
     const elapsed = now - startTime;
@@ -665,7 +699,7 @@ function launchCelebration() {
 }
 
 function buildCrownSvg() {
-  const ns = 'http://www.w3.org/2000/svg';
+  const ns = '[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 44');
   svg.setAttribute('class', 'winner-crown');
@@ -736,7 +770,7 @@ function renderWinnersShowcase(results, postsList, isOnlineOnly, pollStatus) {
   const titleEl = document.getElementById('winnersShowcaseTitle');
   const societyName = (appData && appData.settings && appData.settings.headerTitle)
     ? appData.settings.headerTitle
-    : 'Executive Committee';
+    : 'GOLDEN VALLEY HEIGHTS';
   if (titleEl) titleEl.textContent = `${societyName} — Elected Winners`;
 
   const winnersKey = JSON.stringify(winners);
@@ -766,7 +800,7 @@ function renderWinnersShowcase(results, postsList, isOnlineOnly, pollStatus) {
         w.candidate,
         'winner-cutout-photo',
         'winner-cutout-fallback',
-        true // Prefer transparent PNG cutouts first, then JPG
+        true
       );
 
       stage.appendChild(glow);
@@ -1067,7 +1101,7 @@ function renderVoterStatus(voterStatus, votingMode) {
   renderStatusRows('notVotedListBody', filteredPending, hasTowers, 'No pending flats matching your filter.');
 }
 
-/* ==================== ADMIN PANEL & OFFLINE CONTROLS ==================== */
+/* ==================== ADMIN PANEL, PASSWORD CHANGE & OFFLINE CONTROLS ==================== */
 
 function toggleOfflineAdminSections(mode) {
   const isOffline = mode === 'online_offline';
@@ -1118,6 +1152,7 @@ async function handleAdminLogin(e) {
     document.getElementById('adminPasswordInput').value = '';
     document.getElementById('adminLoginCard').classList.add('hidden');
     document.getElementById('adminDashboard').classList.remove('hidden');
+    resetAdminInactivityTimer();
 
     if (res.towers) applyTowerConfig(res.towers, res.towerLabel || towerLabel);
 
@@ -1135,6 +1170,7 @@ async function handleAdminLogin(e) {
 
     document.getElementById('editHeaderTitle').value = s.headerTitle || '';
     document.getElementById('editHeaderTitleColor').value = s.headerTitleColor || '#C25913';
+    document.getElementById('editSocietyRegType').value = s.societyRegType || 'RWA';
     document.getElementById('editHeaderSubtitle').value = s.headerSubtitle || '';
     document.getElementById('editHeaderSubtitleColor').value = s.headerSubtitleColor || '#000000';
     document.getElementById('editPortalTitle').value = s.portalTitle || '';
@@ -1145,6 +1181,10 @@ async function handleAdminLogin(e) {
     const fColor = s.footerTextColor || '#000000';
     document.getElementById('editFooterTextColor').value = fColor;
     document.getElementById('footerColorHex').textContent = fColor.toUpperCase();
+
+    document.getElementById('newAdminPasswordInput').value = '';
+    document.getElementById('confirmAdminPasswordInput').value = '';
+    hideAlert('adminPwdAlert');
 
     const flatsList = res.flats || (appData ? appData.flats : []);
     const postsList = res.posts || (appData ? appData.posts : []);
@@ -1159,6 +1199,55 @@ async function handleAdminLogin(e) {
   } finally {
     btn.disabled = false;
     btn.textContent = 'Unlock Admin Panel';
+  }
+}
+
+async function handleChangeAdminPassword() {
+  if (!adminPasswordSession) return;
+  hideAlert('adminPwdAlert');
+  hideAlert('adminSaveAlert');
+
+  const newPwd = document.getElementById('newAdminPasswordInput').value.trim();
+  const confirmPwd = document.getElementById('confirmAdminPasswordInput').value.trim();
+
+  if (newPwd.length < 4) {
+    showAlert('adminPwdAlert', 'New Admin Password must be at least 4 characters long.', 'error');
+    return;
+  }
+  if (newPwd !== confirmPwd) {
+    showAlert('adminPwdAlert', 'New Password and Confirm Password do not match.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('changeAdminPwdBtn');
+  btn.disabled = true;
+  btn.textContent = 'Updating...';
+
+  try {
+    const res = await apiPost({
+      action: 'adminChangePassword',
+      adminPassword: adminPasswordSession,
+      newPassword: newPwd
+    });
+    if (res.siteLive === false) {
+      showSiteOffline(res.message);
+      return;
+    }
+    if (!res.ok) {
+      showAlert('adminPwdAlert', res.message || 'Could not update password.', 'error');
+      return;
+    }
+
+    adminPasswordSession = newPwd;
+    document.getElementById('newAdminPasswordInput').value = '';
+    document.getElementById('confirmAdminPasswordInput').value = '';
+    showAlert('adminPwdAlert', res.message || 'Admin password updated successfully.', 'success');
+    resetAdminInactivityTimer();
+  } catch (err) {
+    showAlert('adminPwdAlert', 'Password update error: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Update Admin Password';
   }
 }
 
@@ -1288,6 +1377,7 @@ async function saveOfflineControls(customSuccessMsg) {
 
     renderResults(res.results, res.summary, currentVotingMode, latestPollStatus);
     if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
+    resetAdminInactivityTimer();
   } catch (err) {
     showAlert('adminSaveAlert', 'Error saving offline votes: ' + err.message, 'error');
   } finally {
@@ -1297,11 +1387,18 @@ async function saveOfflineControls(customSuccessMsg) {
   }
 }
 
-function handleAdminLogout() {
+function handleAdminLogout(isAutoTimeout = false) {
+  stopAdminInactivityTimer();
   adminPasswordSession = '';
+  document.getElementById('newAdminPasswordInput').value = '';
+  document.getElementById('confirmAdminPasswordInput').value = '';
   document.getElementById('adminDashboard').classList.add('hidden');
   document.getElementById('adminLoginCard').classList.remove('hidden');
   hideAlert('adminSaveAlert');
+  hideAlert('adminPwdAlert');
+  if (isAutoTimeout) {
+    showAlert('adminLoginAlert', 'Admin panel automatically locked after 2 minutes of inactivity.', 'error');
+  }
 }
 
 function handleImageSelect(e) {
@@ -1363,6 +1460,7 @@ async function saveAdminSettings() {
     adminPassword: adminPasswordSession,
     settings: {
       votingMode: selectedMode,
+      societyRegType: document.getElementById('editSocietyRegType').value,
       pollStart: localInputToIso(document.getElementById('pollStartInput').value),
       pollEnd: localInputToIso(document.getElementById('pollEndInput').value),
       headerImage: pendingHeaderImage,
@@ -1405,6 +1503,7 @@ async function saveAdminSettings() {
     toggleOfflineAdminSections(currentVotingMode);
     if (res.results && res.summary) renderResults(res.results, res.summary, currentVotingMode, res.pollStatus);
     if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
+    resetAdminInactivityTimer();
   } catch (err) {
     showAlert('adminSaveAlert', 'Error saving settings: ' + err.message, 'error');
   } finally {
@@ -1442,7 +1541,7 @@ async function exportResultsToExcel() {
     const wb = XLSX.utils.book_new();
 
     const summaryRows = [
-      [`${data.societyTitle || 'Golden Valley Heights'} — Election Results`],
+      [`${data.societyTitle || 'Golden Valley Heights'} (${data.societyRegType || 'RWA'}) — Election Results`],
       ['Exported At', data.exportedAt],
       ['Voting Mode', isOnlineOnly ? 'Online Only' : 'Online + Offline'],
       [],
@@ -1520,6 +1619,7 @@ async function exportResultsToExcel() {
     const dateStamp = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(wb, `Election_Results_${dateStamp}.xlsx`);
     showAlert('adminSaveAlert', 'Confidential Election Results (.xlsx) downloaded successfully.', 'success');
+    resetAdminInactivityTimer();
   } catch (err) {
     showAlert('adminSaveAlert', 'Export error: ' + err.message, 'error');
   } finally {
@@ -1528,7 +1628,7 @@ async function exportResultsToExcel() {
   }
 }
 
-/* ==================== LIVE RESULTS (AUTO-REFRESH + MODE-AWARE + WINNERS) ==================== */
+/* ==================== LIVE RESULTS (AUTO-REFRESH + MODE-AWARE + WINNERS FIRST) ==================== */
 
 async function refreshResults(isAuto = false) {
   if (isRefreshingResults) return;
@@ -1600,6 +1700,9 @@ function renderResults(results, summary, votingMode, pollStatus) {
   const mode = votingMode || currentVotingMode || 'online_offline';
   const isOnlineOnly = (mode === 'online');
   const activeStatus = pollStatus || latestPollStatus;
+  const postsList = (appData && appData.posts) ? appData.posts : Object.keys(results);
+
+  renderWinnersShowcase(results, postsList, isOnlineOnly, activeStatus);
 
   document.getElementById('headerTurnout').textContent =
     `Turnout: ${summary.votedCount} / ${summary.totalFlats} Flats (${summary.turnoutPercent}%)`;
@@ -1609,7 +1712,6 @@ function renderResults(results, summary, votingMode, pollStatus) {
   document.getElementById('kpiPending').textContent = summary.pendingCount;
   document.getElementById('kpiTurnout').textContent = `${summary.turnoutPercent}%`;
 
-  const postsList = (appData && appData.posts) ? appData.posts : Object.keys(results);
   const grid = document.getElementById('resultsGrid');
   grid.innerHTML = '';
 
@@ -1693,9 +1795,6 @@ function renderResults(results, summary, votingMode, pollStatus) {
 
     grid.appendChild(card);
   });
-
-  // Render Elected Winners Showcase + Celebration right after the total vote counts when polling ends
-  renderWinnersShowcase(results, postsList, isOnlineOnly, activeStatus);
 }
 
 function showAlert(id, msg, type) {
