@@ -5,6 +5,9 @@
   --brand-hover: #a3490e;
   --brand-soft: #fdf3ec;
   --brand-border: #f3cba8;
+  --gold: #d97706;
+  --gold-bright: #f59e0b;
+  --gold-soft: #fffbeb;
   --ink: #0f172a;
   --muted: #526071;
   --border: #e2e8f0;
@@ -29,6 +32,16 @@ body {
   color: var(--ink);
   line-height: 1.5;
   min-height: 100vh;
+}
+
+/* Full-Screen Confetti Overlay */
+.celebration-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9999;
 }
 
 .portal-app {
@@ -270,7 +283,7 @@ body {
   font-weight: 600;
   font-size: 0.92rem;
   cursor: pointer;
-  transition: background 0.2s, opacity 0.2s, border-color 0.2s;
+  transition: background 0.2s, opacity 0.2s, border-color 0.2s, transform 0.15s;
   white-space: nowrap;
 }
 .btn:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -280,9 +293,11 @@ body {
 .btn-success:hover:not(:disabled) { background: var(--success-hover); }
 .btn-secondary { background: #e2e8f0; color: var(--ink); }
 .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+.btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #ffffff; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28); }
+.btn-gold:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
 .btn-danger-outline { background: #ffffff; color: var(--danger); border: 1.5px solid #fca5a5; }
 .btn-danger-outline:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
-.btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; }
 .btn-full { width: 100%; }
 
 .alert { padding: 12px 14px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 16px; display: none; }
@@ -307,6 +322,183 @@ body {
 .banner-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .progress-text { font-weight: 600; font-size: 0.88rem; }
 
+/* ==================== ELECTED WINNERS SHOWCASE (CLOSED POLLS) ==================== */
+
+.winners-showcase {
+  background: radial-gradient(circle at top center, #fffdf5 0%, #fffbeb 55%, #fef3c7 100%);
+  border: 2px solid #fcd34d;
+  border-radius: 16px;
+  padding: 28px 22px 30px;
+  margin-bottom: 26px;
+  box-shadow: 0 12px 32px rgba(217, 119, 6, 0.14);
+  position: relative;
+  overflow: hidden;
+}
+
+.winners-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.winners-eyebrow {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #92400e;
+  background: rgba(251, 191, 36, 0.28);
+  border: 1px solid #f59e0b;
+  padding: 4px 14px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.winners-header h2 {
+  font-family: 'Quicksand', 'Poppins', sans-serif;
+  font-size: clamp(1.35rem, 2.8vw, 1.9rem);
+  color: #78350f;
+  margin-bottom: 4px;
+}
+
+.winners-sub {
+  font-size: 0.9rem;
+  color: #92400e;
+  margin-bottom: 12px;
+}
+
+.winners-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  gap: 20px;
+  justify-items: center;
+}
+
+.winner-card {
+  width: 100%;
+  max-width: 270px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 251, 235, 0.98) 100%);
+  border: 1.5px solid #f59e0b;
+  border-radius: 16px;
+  padding: 18px 14px 20px;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(180, 83, 9, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: winnerPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes winnerPopIn {
+  0% { opacity: 0; transform: translateY(18px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.winner-post-pill {
+  display: inline-block;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 13px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.winner-portrait-stage {
+  position: relative;
+  width: 185px;
+  height: 215px;
+  margin: 0 auto 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.winner-glow {
+  position: absolute;
+  bottom: 8px;
+  width: 155px;
+  height: 155px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.48) 0%, rgba(251, 191, 36, 0) 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.winner-crown {
+  position: relative;
+  z-index: 2;
+  width: 66px;
+  height: 44px;
+  margin-bottom: -10px;
+  filter: drop-shadow(0 4px 8px rgba(180, 83, 9, 0.35));
+  animation: crownFloat 2.8s ease-in-out infinite;
+}
+
+@keyframes crownFloat {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+
+/* Transparent cutout portrait without background box */
+.winner-cutout-photo {
+  position: relative;
+  z-index: 1;
+  width: 170px;
+  height: 178px;
+  object-fit: contain;
+  object-position: bottom center;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 14px rgba(15, 23, 42, 0.22));
+}
+
+.winner-cutout-fallback {
+  position: relative;
+  z-index: 1;
+  width: 136px;
+  height: 136px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: #78350f;
+  font-size: 2.2rem;
+  font-weight: 700;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 18px rgba(180, 83, 9, 0.22);
+}
+
+.winner-name {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+  margin-bottom: 4px;
+}
+
+.winner-votes {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--success);
+  background: var(--success-soft);
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+
+.winner-votes.tie {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+/* ==================== ADMIN & OTHER SECTIONS ==================== */
+
 .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
 
 .image-preview-box {
@@ -323,7 +515,6 @@ body {
 .image-preview-box img { max-height: 100%; max-width: 100%; object-fit: contain; }
 .preview-empty { font-size: 0.86rem; color: var(--muted); }
 
-/* Offline Admin Grids */
 .offline-filter-row {
   display: flex;
   flex-wrap: wrap;
@@ -362,7 +553,6 @@ body {
 .offline-cand-row:last-child { margin-bottom: 0; }
 .offline-cand-row input { width: 74px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; text-align: center; font-family: inherit; font-weight: 600; }
 
-/* Voter Status Page (3 Separate Columns: Online | Offline | Not Yet Voted) */
 .status-filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -554,4 +744,6 @@ body {
   .mode-toggle-group { grid-template-columns: 1fr; }
   .voter-status-grid, .voter-status-grid.two-col { grid-template-columns: 1fr; }
   .status-tower-select { width: 100%; }
+  .winner-portrait-stage { width: 155px; height: 185px; }
+  .winner-cutout-photo { width: 145px; height: 150px; }
 }
