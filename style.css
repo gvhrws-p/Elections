@@ -277,21 +277,25 @@ body {
 }
 
 .winner-crown {
+  display: none !important;
+}
+
+.winner-portrait-stage::before {
+  content: '';
   position: absolute;
   top: 0;
   left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
   width: 76px;
   height: 50px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  z-index: 20;
   pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'%3E%3Cpath d='M6 34 L10 12 L23 23 L32 7 L41 23 L54 12 L58 34 Z' fill='%23f59e0b' stroke='%2378350f' stroke-width='2.2' stroke-linejoin='round'/%3E%3Crect x='7' y='34' width='50' height='6' rx='2.5' fill='%23d97706' stroke='%2378350f' stroke-width='2'/%3E%3Ccircle cx='10' cy='10' r='3.2' fill='%23fef08a' stroke='%2378350f' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='5.5' r='3.8' fill='%23fef08a' stroke='%2378350f' stroke-width='1.5'/%3E%3Ccircle cx='54' cy='10' r='3.2' fill='%23fef08a' stroke='%2378350f' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='25' r='2.6' fill='%23dc2626'/%3E%3Ccircle cx='20' cy='27' r='2' fill='%230284c7'/%3E%3Ccircle cx='44' cy='27' r='2' fill='%2316a34a'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
   filter: drop-shadow(0 4px 8px rgba(180, 83, 9, 0.38));
   animation: crownFloat 2.8s ease-in-out infinite;
 }
-
 @keyframes crownFloat {
   0%, 100% { transform: translateX(-50%) translateY(0) rotate(-2deg); }
   50% { transform: translateX(-50%) translateY(-4px) rotate(2deg); }
