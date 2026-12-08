@@ -7,10 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Quicksand:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
+  <!-- Full-Screen Celebration Confetti Canvas -->
+  <canvas id="celebrationCanvas" class="celebration-canvas hidden" aria-hidden="true"></canvas>
+
   <!-- Blank Checking Screen (prevents portal flash before K1 Live check finishes) -->
   <div id="siteLoadingScreen" class="site-blank-screen">
     <p id="siteLoadingText" class="site-loading-text">Checking portal status...</p>
@@ -153,6 +156,17 @@
           </div>
         </div>
 
+        <!-- ELECTED WINNERS SHOWCASE (Appears automatically when polling is closed/ended) -->
+        <div id="winnersShowcase" class="winners-showcase hidden">
+          <div class="winners-header">
+            <div class="winners-eyebrow">Official Election Results &bull; Polling Closed</div>
+            <h2 id="winnersShowcaseTitle">Newly Elected Executive Committee</h2>
+            <p class="winners-sub">Congratulations to the elected representatives of the society</p>
+            <button type="button" class="btn btn-gold btn-sm" id="replayCelebrationBtn">Replay Celebration</button>
+          </div>
+          <div id="winnersGrid" class="winners-grid"></div>
+        </div>
+
         <div class="results-toolbar">
           <h2>Live Polling Results by Post</h2>
           <div class="banner-actions">
@@ -164,7 +178,7 @@
         <div id="resultsGrid" class="results-grid"></div>
       </section>
 
-      <!-- TAB 3: VOTER PARTICIPATION STATUS (SEPARATE ONLINE / OFFLINE / PENDING COLUMNS) -->
+      <!-- TAB 3: VOTER PARTICIPATION STATUS -->
       <section id="statusSection" class="hidden">
         <div class="kpi-grid">
           <div class="kpi-card">
@@ -208,7 +222,6 @@
         </div>
 
         <div id="voterStatusGrid" class="voter-status-grid">
-          <!-- Column 1: Voted Online -->
           <div class="card status-list-card status-card-online" id="onlineVotedCard">
             <div class="status-card-header">
               <h3>Voted Online</h3>
@@ -230,7 +243,6 @@
             </div>
           </div>
 
-          <!-- Column 2: Voted Offline (Hidden in Online Only mode) -->
           <div class="card status-list-card status-card-offline" id="offlineVotedCard">
             <div class="status-card-header">
               <h3>Voted Offline</h3>
@@ -252,7 +264,6 @@
             </div>
           </div>
 
-          <!-- Column 3: Not Yet Voted -->
           <div class="card status-list-card status-card-pending" id="notVotedCard">
             <div class="status-card-header">
               <h3>Not Yet Voted</h3>
@@ -492,6 +503,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=15" onerror="var el=document.getElementById('siteLoadingText');if(el)el.textContent='Error: script.js could not be loaded.';"></script>
+  <script src="script.js?v=16" onerror="var el=document.getElementById('siteLoadingText');if(el)el.textContent='Error: script.js could not be loaded.';"></script>
 </body>
 </html>
