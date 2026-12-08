@@ -10,6 +10,9 @@ let appData = null;
 let activeVoter = null;
 let selections = {};
 let latestVoterStatus = null;
+let latestPollStatus = null;
+let lastRenderedWinnersKey = '';
+let celebrationPlayedForSession = false;
 
 let availableTowers = [];
 let towerLabel = 'Tower / Wing';
@@ -53,6 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bind('statusRefreshBtn', 'click', () => refreshResults(false));
     bind('viewResultsAfterVoteBtn', 'click', () => switchTab('results'));
     bind('bannerToResultsBtn', 'click', () => switchTab('results'));
+    bind('replayCelebrationBtn', 'click', () => launchCelebration());
 
     bind('statusTowerFilter', 'change', () => {
       if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
@@ -210,12 +214,13 @@ async function loadInitialData() {
     appData = data;
     currentVotingMode = data.votingMode || (data.settings && data.settings.votingMode) || 'online_offline';
     latestVoterStatus = data.voterStatus || null;
+    latestPollStatus = data.pollStatus || null;
 
     applyTowerConfig(data.towers || [], data.towerLabel || 'Tower / Wing');
     populateFlatDropdown(data.flats, '', 'all');
     applyBranding(data.settings);
     applyPollStatus(data.pollStatus);
-    renderResults(data.results, data.summary, currentVotingMode);
+    renderResults(data.results, data.summary, currentVotingMode, data.pollStatus);
     if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
 
     lastResultsSignature = JSON.stringify({
@@ -350,6 +355,7 @@ function applyHeaderImage(dataUrl) {
 
 function applyPollStatus(pollStatus) {
   if (!pollStatus) return;
+  latestPollStatus = pollStatus;
   const pill = document.getElementById('headerSchedule');
   pill.textContent = pollStatus.message;
   pill.className = `schedule-pill ${pollStatus.state || 'open'}`;
@@ -417,6 +423,11 @@ function handleLoginFlatFilters() {
 
 /* ==================== TAB SWITCHING & AUTO-REFRESH ==================== */
 
+function isResultsTabActive() {
+  const appVisible = !document.getElementById('portalApp').classList.contains('hidden');
+  return appVisible && !document.getElementById('resultsSection').classList.contains('hidden');
+}
+
 function isLiveViewActive() {
   const appVisible = !document.getElementById('portalApp').classList.contains('hidden');
   if (!appVisible) return false;
@@ -466,6 +477,11 @@ function switchTab(tab) {
   document.getElementById('statusSection').classList.toggle('hidden', tab !== 'status');
   document.getElementById('adminSection').classList.toggle('hidden', tab !== 'admin');
 
+  if (tab === 'results' && latestPollStatus && latestPollStatus.state === 'closed' && !celebrationPlayedForSession) {
+    celebrationPlayedForSession = true;
+    launchCelebration();
+  }
+
   if ((tab === 'results' || tab === 'status') && appData) {
     refreshResults(false);
   } else {
@@ -484,19 +500,28 @@ function getInitials(name) {
     .join('');
 }
 
-function handleCandidateImgError(img, candName) {
+function handleCandidateImgError(img, candName, preferPngFirst) {
   const clean = String(candName || '').trim();
   const enc = encodeURIComponent(clean);
-  const candidates = [
-    `Photos/${enc}.png`,
-    `Photos/${enc}.JPG`,
-    `Photos/${enc}.PNG`,
-    `Photos/${enc}.jpeg`,
-    `Photos/${enc}.webp`,
-    `photos/${enc}.jpg`,
-    `photos/${enc}.png`,
-    `photos/${enc}.JPG`
-  ];
+  const candidates = preferPngFirst
+    ? [
+        `Photos/${enc}.PNG`,
+        `Photos/${enc}.jpg`,
+        `Photos/${enc}.JPG`,
+        `Photos/${enc}.webp`,
+        `photos/${enc}.png`,
+        `photos/${enc}.jpg`
+      ]
+    : [
+        `Photos/${enc}.png`,
+        `Photos/${enc}.JPG`,
+        `Photos/${enc}.PNG`,
+        `Photos/${enc}.jpeg`,
+        `Photos/${enc}.webp`,
+        `photos/${enc}.jpg`,
+        `photos/${enc}.png`,
+        `photos/${enc}.JPG`
+      ];
   const step = Number(img.dataset.step || 0);
   if (step < candidates.length) {
     img.dataset.step = step + 1;
@@ -508,19 +533,266 @@ function handleCandidateImgError(img, candName) {
   }
 }
 
-function createCandidateAvatarNodes(candName, imgClass, fallbackClass) {
+function createCandidateAvatarNodes(candName, imgClass, fallbackClass, preferPngFirst = false) {
   const clean = String(candName || '').trim();
+  const enc = encodeURIComponent(clean);
   const img = document.createElement('img');
   img.className = imgClass;
   img.alt = clean;
-  img.src = `Photos/${encodeURIComponent(clean)}.jpg`;
-  img.addEventListener('error', () => handleCandidateImgError(img, clean));
+  img.src = preferPngFirst ? `Photos/${enc}.png` : `Photos/${enc}.jpg`;
+  img.addEventListener('error', () => handleCandidateImgError(img, clean, preferPngFirst));
 
   const avatar = document.createElement('span');
   avatar.className = fallbackClass;
   avatar.textContent = getInitials(clean);
 
   return { img, avatar };
+}
+
+/* ==================== WINNERS SHOWCASE & CELEBRATION CONFETTI ==================== */
+
+let celebrationAnimId = null;
+
+function launchCelebration() {
+  const canvas = document.getElementById('celebrationCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  if (celebrationAnimId) {
+    cancelAnimationFrame(celebrationAnimId);
+    celebrationAnimId = null;
+  }
+
+  canvas.classList.remove('hidden');
+  let width = (canvas.width = window.innerWidth);
+  let height = (canvas.height = window.innerHeight);
+
+  const colors = ['#f59e0b', '#fbbf24', '#C25913', '#15803d', '#0284c7', '#e11d48', '#8b5cf6'];
+  const particles = [];
+
+  function spawnBurst(originX, originY, count, speedMin, speedMax) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = speedMin + Math.random() * (speedMax - speedMin);
+      particles.push({
+        x: originX,
+        y: originY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 3.5,
+        size: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * 360,
+        spin: (Math.random() - 0.5) * 12,
+        shape: Math.random() > 0.35 ? 'rect' : 'circle',
+        gravity: 0.14 + Math.random() * 0.08,
+        drag: 0.985
+      });
+    }
+  }
+
+  // Initial triple explosion bursts across the top & sides
+  spawnBurst(width * 0.25, height * 0.28, 75, 4, 14);
+  spawnBurst(width * 0.5, height * 0.22, 95, 5, 16);
+  spawnBurst(width * 0.75, height * 0.28, 75, 4, 14);
+
+  const startTime = performance.now();
+  const rainDuration = 4200; // Sprinkle celebration rain for 4.2 seconds
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    ctx.clearRect(0, 0, width, height);
+
+    // Continuous gentle confetti rain sprinkle during celebration window
+    if (elapsed < rainDuration) {
+      for (let i = 0; i < 4; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: -12,
+          vx: (Math.random() - 0.5) * 2.4,
+          vy: 2.2 + Math.random() * 3.2,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          spin: (Math.random() - 0.5) * 10,
+          shape: Math.random() > 0.4 ? 'rect' : 'circle',
+          gravity: 0.03,
+          drag: 0.995
+        });
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.vx *= p.drag;
+      p.vy = p.vy * p.drag + p.gravity;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rotation += p.spin;
+
+      if (p.y > height + 30) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rotation * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'rect') {
+        ctx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (particles.length > 0) {
+      celebrationAnimId = requestAnimationFrame(animate);
+    } else {
+      ctx.clearRect(0, 0, width, height);
+      canvas.classList.add('hidden');
+      celebrationAnimId = null;
+    }
+  }
+
+  celebrationAnimId = requestAnimationFrame(animate);
+}
+
+function buildCrownSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 44');
+  svg.setAttribute('class', 'winner-crown');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="crownGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fde047" />
+        <stop offset="50%" stop-color="#f59e0b" />
+        <stop offset="100%" stop-color="#b45309" />
+      </linearGradient>
+    </defs>
+    <path d="M6 34 L10 12 L23 23 L32 7 L41 23 L54 12 L58 34 Z" fill="url(#crownGoldGrad)" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round" />
+    <rect x="7" y="34" width="50" height="6" rx="2.5" fill="#d97706" stroke="#78350f" stroke-width="2" />
+    <circle cx="10" cy="10" r="3.2" fill="#fef08a" stroke="#78350f" stroke-width="1.5" />
+    <circle cx="32" cy="5.5" r="3.8" fill="#fef08a" stroke="#78350f" stroke-width="1.5" />
+    <circle cx="54" cy="10" r="3.2" fill="#fef08a" stroke="#78350f" stroke-width="1.5" />
+    <circle cx="32" cy="25" r="2.6" fill="#dc2626" />
+    <circle cx="20" cy="27" r="2" fill="#0284c7" />
+    <circle cx="44" cy="27" r="2" fill="#16a34a" />
+  `;
+  return svg;
+}
+
+function renderWinnersShowcase(results, postsList, isOnlineOnly, pollStatus) {
+  const showcase = document.getElementById('winnersShowcase');
+  const grid = document.getElementById('winnersGrid');
+  if (!showcase || !grid) return;
+
+  const isClosed = pollStatus && pollStatus.state === 'closed';
+  if (!isClosed) {
+    showcase.classList.add('hidden');
+    lastRenderedWinnersKey = '';
+    return;
+  }
+
+  const winners = [];
+  postsList.forEach((post) => {
+    const rows = results[post] || [];
+    let maxVotes = 0;
+    rows.forEach((r) => {
+      const v = isOnlineOnly ? (r.onlineVotes !== undefined ? r.onlineVotes : r.votes) : r.votes;
+      if (v > maxVotes) maxVotes = v;
+    });
+    if (maxVotes <= 0) return;
+
+    const topCandidates = rows.filter((r) => {
+      const v = isOnlineOnly ? (r.onlineVotes !== undefined ? r.onlineVotes : r.votes) : r.votes;
+      return v === maxVotes;
+    });
+
+    topCandidates.forEach((w) => {
+      winners.push({
+        post,
+        candidate: w.candidate,
+        votes: maxVotes,
+        isTie: topCandidates.length > 1
+      });
+    });
+  });
+
+  if (winners.length === 0) {
+    showcase.classList.add('hidden');
+    return;
+  }
+
+  const titleEl = document.getElementById('winnersShowcaseTitle');
+  const societyName = (appData && appData.settings && appData.settings.headerTitle)
+    ? appData.settings.headerTitle
+    : 'Executive Committee';
+  if (titleEl) titleEl.textContent = `${societyName} — Elected Winners`;
+
+  const winnersKey = JSON.stringify(winners);
+  const wasHidden = showcase.classList.contains('hidden');
+  showcase.classList.remove('hidden');
+
+  if (winnersKey !== lastRenderedWinnersKey) {
+    lastRenderedWinnersKey = winnersKey;
+    grid.innerHTML = '';
+
+    winners.forEach((w, index) => {
+      const card = document.createElement('div');
+      card.className = 'winner-card';
+      card.style.animationDelay = `${index * 0.08}s`;
+
+      const postPill = document.createElement('div');
+      postPill.className = 'winner-post-pill';
+      postPill.textContent = w.post;
+
+      const stage = document.createElement('div');
+      stage.className = 'winner-portrait-stage';
+
+      const glow = document.createElement('div');
+      glow.className = 'winner-glow';
+
+      const crown = buildCrownSvg();
+      const { img, avatar } = createCandidateAvatarNodes(
+        w.candidate,
+        'winner-cutout-photo',
+        'winner-cutout-fallback',
+        true // Prefer transparent PNG cutouts first
+      );
+
+      stage.appendChild(glow);
+      stage.appendChild(crown);
+      stage.appendChild(img);
+      stage.appendChild(avatar);
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'winner-name';
+      nameEl.textContent = w.candidate;
+
+      const votesEl = document.createElement('div');
+      votesEl.className = 'winner-votes' + (w.isTie ? ' tie' : '');
+      votesEl.textContent = w.isTie
+        ? `Joint Winner · ${w.votes} Vote${w.votes === 1 ? '' : 's'}`
+        : `Elected · ${w.votes} Vote${w.votes === 1 ? '' : 's'}`;
+
+      card.appendChild(postPill);
+      card.appendChild(stage);
+      card.appendChild(nameEl);
+      card.appendChild(votesEl);
+      grid.appendChild(card);
+    });
+  }
+
+  if (wasHidden && isResultsTabActive() && !celebrationPlayedForSession) {
+    celebrationPlayedForSession = true;
+    launchCelebration();
+  }
 }
 
 /* ==================== VOTER FLOW ==================== */
@@ -686,9 +958,10 @@ async function confirmSubmitVote() {
     currentVotingMode = res.votingMode || currentVotingMode;
     if (res.posts && appData) appData.posts = res.posts;
     latestVoterStatus = res.voterStatus || latestVoterStatus;
+    if (res.pollStatus) latestPollStatus = res.pollStatus;
     lastResultsSignature = '';
 
-    renderResults(res.results, res.summary, currentVotingMode);
+    renderResults(res.results, res.summary, currentVotingMode, latestPollStatus);
     if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
   } catch (err) {
     closeReviewModal();
@@ -707,7 +980,7 @@ function logoutVoter() {
   document.getElementById('loginCard').classList.remove('hidden');
 }
 
-/* ==================== VOTER PARTICIPATION STATUS (SEPARATE ONLINE / OFFLINE COLUMNS) ==================== */
+/* ==================== VOTER PARTICIPATION STATUS ==================== */
 
 function renderStatusRows(tbodyId, rows, hasTowers, emptyText) {
   const tbody = document.getElementById(tbodyId);
@@ -1010,7 +1283,7 @@ async function saveOfflineControls(customSuccessMsg) {
     latestVoterStatus = res.voterStatus || latestVoterStatus;
     lastResultsSignature = '';
 
-    renderResults(res.results, res.summary, currentVotingMode);
+    renderResults(res.results, res.summary, currentVotingMode, latestPollStatus);
     if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
   } catch (err) {
     showAlert('adminSaveAlert', 'Error saving offline votes: ' + err.message, 'error');
@@ -1120,13 +1393,14 @@ async function saveAdminSettings() {
       if (res.posts) appData.posts = res.posts;
     }
     latestVoterStatus = res.voterStatus || latestVoterStatus;
+    latestPollStatus = res.pollStatus || latestPollStatus;
     lastResultsSignature = '';
 
     showAlert('adminSaveAlert', res.message, 'success');
     applyBranding(res.settings);
     applyPollStatus(res.pollStatus);
     toggleOfflineAdminSections(currentVotingMode);
-    if (res.results && res.summary) renderResults(res.results, res.summary, currentVotingMode);
+    if (res.results && res.summary) renderResults(res.results, res.summary, currentVotingMode, res.pollStatus);
     if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
   } catch (err) {
     showAlert('adminSaveAlert', 'Error saving settings: ' + err.message, 'error');
@@ -1164,7 +1438,6 @@ async function exportResultsToExcel() {
     const tLabel = data.towerLabel || towerLabel || 'Tower / Wing';
     const wb = XLSX.utils.book_new();
 
-    // Sheet 1: Election Results
     const summaryRows = [
       [`${data.societyTitle || 'Golden Valley Heights'} — Election Results`],
       ['Exported At', data.exportedAt],
@@ -1208,7 +1481,6 @@ async function exportResultsToExcel() {
       : [{ wch: 20 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 14 }];
     XLSX.utils.book_append_sheet(wb, wsSummary, 'Election Results');
 
-    // Sheet 2: Confidential Voter Participation (Separated Online, Offline, Pending; NO candidate choices)
     if (data.voterStatus) {
       const partRows = [
         ['Voter Participation Log (Candidate Choices Strictly Excluded)'],
@@ -1253,7 +1525,7 @@ async function exportResultsToExcel() {
   }
 }
 
-/* ==================== LIVE RESULTS (AUTO-REFRESH + MODE-AWARE) ==================== */
+/* ==================== LIVE RESULTS (AUTO-REFRESH + MODE-AWARE + WINNERS) ==================== */
 
 async function refreshResults(isAuto = false) {
   if (isRefreshingResults) return;
@@ -1292,11 +1564,15 @@ async function refreshResults(isAuto = false) {
         currentVotingMode = nextMode;
         if (data.posts && appData) appData.posts = data.posts;
         if (data.towers) applyTowerConfig(data.towers, data.towerLabel || towerLabel);
-        if (data.settings) applyBranding(data.settings);
+        if (data.settings) {
+          if (appData) appData.settings = data.settings;
+          applyBranding(data.settings);
+        }
         latestVoterStatus = data.voterStatus || latestVoterStatus;
-        renderResults(data.results, data.summary, currentVotingMode);
+        latestPollStatus = data.pollStatus || latestPollStatus;
+        applyPollStatus(latestPollStatus);
+        renderResults(data.results, data.summary, currentVotingMode, latestPollStatus);
         if (latestVoterStatus) renderVoterStatus(latestVoterStatus, currentVotingMode);
-        applyPollStatus(data.pollStatus);
       }
       updateLiveSyncStatus('ok');
     } else {
@@ -1317,9 +1593,10 @@ async function refreshResults(isAuto = false) {
   }
 }
 
-function renderResults(results, summary, votingMode) {
+function renderResults(results, summary, votingMode, pollStatus) {
   const mode = votingMode || currentVotingMode || 'online_offline';
   const isOnlineOnly = (mode === 'online');
+  const activeStatus = pollStatus || latestPollStatus;
 
   document.getElementById('headerTurnout').textContent =
     `Turnout: ${summary.votedCount} / ${summary.totalFlats} Flats (${summary.turnoutPercent}%)`;
@@ -1329,10 +1606,13 @@ function renderResults(results, summary, votingMode) {
   document.getElementById('kpiPending').textContent = summary.pendingCount;
   document.getElementById('kpiTurnout').textContent = `${summary.turnoutPercent}%`;
 
+  const postsList = (appData && appData.posts) ? appData.posts : Object.keys(results);
+
+  // Render Elected Winners Showcase + Celebration when polling is closed
+  renderWinnersShowcase(results, postsList, isOnlineOnly, activeStatus);
+
   const grid = document.getElementById('resultsGrid');
   grid.innerHTML = '';
-
-  const postsList = (appData && appData.posts) ? appData.posts : Object.keys(results);
 
   postsList.forEach((post) => {
     const rows = [...(results[post] || [])].sort((a, b) => {
@@ -1378,7 +1658,8 @@ function renderResults(results, summary, votingMode) {
       const nameWrap = document.createElement('span');
       nameWrap.textContent = r.candidate;
       if (displayedTotal > 0 && r.status === 'Leading') {
-        nameWrap.innerHTML += '<span class="status-chip status-leading">Leading</span>';
+        const badgeLabel = (activeStatus && activeStatus.state === 'closed') ? 'Elected' : 'Leading';
+        nameWrap.innerHTML += `<span class="status-chip status-leading">${badgeLabel}</span>`;
       } else if (displayedTotal > 0 && r.status === 'Tie') {
         nameWrap.innerHTML += '<span class="status-chip status-tie">Tie</span>';
       }
