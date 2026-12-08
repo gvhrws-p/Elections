@@ -462,4 +462,5 @@ body {
   .status-tower-select { width: 100%; }
   .winner-portrait-stage { width: 165px; height: 210px; padding-top: 38px; }
   .winner-cutout-photo { width: 155px; height: 165px; }
+  .branding-grid { grid-template-columns: 1fr; }
 }
