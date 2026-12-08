@@ -165,10 +165,54 @@ body {
 
 .branding-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 18px; }
 .branding-grid .full-span { grid-column: 1 / -1; }
-.input-with-color { display: flex; align-items: center; gap: 8px; }
-.color-row { display: flex; align-items: center; gap: 10px; }
-.color-picker { width: 44px; height: 44px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: #ffffff; cursor: pointer; flex-shrink: 0; }
-.color-hex-label { font-size: 0.88rem; font-family: monospace; color: var(--muted); font-weight: 600; }
+.input-with-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.input-with-color .form-control {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.color-picker {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 2px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-block;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.color-picker::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+.color-picker::-webkit-color-swatch {
+  border: none;
+  border-radius: 5px;
+}
+
+.color-picker::-moz-color-swatch {
+  border: none;
+  border-radius: 5px;
+}.color-hex-label { font-size: 0.88rem; font-family: monospace; color: var(--muted); font-weight: 600; }
 .action-bar-split { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; padding: 11px 20px; border-radius: 8px; border: none; font-family: inherit; font-weight: 600; font-size: 0.92rem; cursor: pointer; transition: background 0.2s, opacity 0.2s, border-color 0.2s, transform 0.15s; white-space: nowrap; }
