@@ -699,29 +699,22 @@ function launchCelebration() {
 }
 
 function buildCrownSvg() {
-  const ns = '[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 64 44');
-  svg.setAttribute('class', 'winner-crown');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = `
-    <defs>
-      <linearGradient id="crownGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#fde047" />
-        <stop offset="50%" stop-color="#f59e0b" />
-        <stop offset="100%" stop-color="#b45309" />
-      </linearGradient>
-    </defs>
-    <path d="M6 34 L10 12 L23 23 L32 7 L41 23 L54 12 L58 34 Z" fill="url(#crownGoldGrad)" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round" />
-    <rect x="7" y="34" width="50" height="6" rx="2.5" fill="#d97706" stroke="#78350f" stroke-width="2" />
-    <circle cx="10" cy="10" r="3.2" fill="#fef08a" stroke="#78350f" stroke-width="1.5" />
-    <circle cx="32" cy="5.5" r="3.8" fill="#fef08a" stroke="#78350f" stroke-width="1.5" />
-    <circle cx="54" cy="10" r="3.2" fill="#fef08a" stroke="#78350f" stroke-width="1.5" />
-    <circle cx="32" cy="25" r="2.6" fill="#dc2626" />
-    <circle cx="20" cy="27" r="2" fill="#0284c7" />
-    <circle cx="44" cy="27" r="2" fill="#16a34a" />
+  const wrap = document.createElement('div');
+  wrap.className = 'winner-crown';
+  wrap.setAttribute('aria-hidden', 'true');
+  wrap.innerHTML = `
+    <svg width="76" height="50" viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;">
+      <path d="M6 34 L10 12 L23 23 L32 7 L41 23 L54 12 L58 34 Z" fill="#f59e0b" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round" />
+      <rect x="7" y="34" width="50" height="6" rx="2.5" fill="#d97706" stroke="#78350f" stroke-width="2" />
+      <circle cx="10" cy="10" r="3.2" fill="#fef08a" stroke="#78350f" stroke-width="1.5" />
+      <circle cx="32" cy="5.5" r="3.8" fill="#fef08a" stroke="#78350f" stroke-width="1.5" />
+      <circle cx="54" cy="10" r="3.2" fill="#fef08a" stroke="#78350f" stroke-width="1.5" />
+      <circle cx="32" cy="25" r="2.6" fill="#dc2626" />
+      <circle cx="20" cy="27" r="2" fill="#0284c7" />
+      <circle cx="44" cy="27" r="2" fill="#16a34a" />
+    </svg>
   `;
-  return svg;
+  return wrap;
 }
 
 function renderWinnersShowcase(results, postsList, isOnlineOnly, pollStatus) {
