@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Quicksand:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -156,17 +156,6 @@
           </div>
         </div>
 
-        <!-- ELECTED WINNERS SHOWCASE (Appears automatically when polling is closed/ended) -->
-        <div id="winnersShowcase" class="winners-showcase hidden">
-          <div class="winners-header">
-            <div class="winners-eyebrow">Official Election Results &bull; Polling Closed</div>
-            <h2 id="winnersShowcaseTitle">Newly Elected Executive Committee</h2>
-            <p class="winners-sub">Congratulations to the elected representatives of the society</p>
-            <button type="button" class="btn btn-gold btn-sm" id="replayCelebrationBtn">Replay Celebration</button>
-          </div>
-          <div id="winnersGrid" class="winners-grid"></div>
-        </div>
-
         <div class="results-toolbar">
           <h2>Live Polling Results by Post</h2>
           <div class="banner-actions">
@@ -176,6 +165,17 @@
         </div>
 
         <div id="resultsGrid" class="results-grid"></div>
+
+        <!-- ELECTED WINNERS SHOWCASE (Appears right after the total vote counts when polling ends/closes) -->
+        <div id="winnersShowcase" class="winners-showcase hidden">
+          <div class="winners-header">
+            <div class="winners-eyebrow">Official Election Results &bull; Voting Closed</div>
+            <h2 id="winnersShowcaseTitle">Newly Elected Executive Committee</h2>
+            <p class="winners-sub">Congratulations to the winning representatives!</p>
+            <button type="button" class="btn btn-gold btn-sm" id="replayCelebrationBtn">Sprinkle Celebration</button>
+          </div>
+          <div id="winnersGrid" class="winners-grid"></div>
+        </div>
       </section>
 
       <!-- TAB 3: VOTER PARTICIPATION STATUS -->
@@ -503,6 +503,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=16" onerror="var el=document.getElementById('siteLoadingText');if(el)el.textContent='Error: script.js could not be loaded.';"></script>
+  <script src="script.js?v=17" onerror="var el=document.getElementById('siteLoadingText');if(el)el.textContent='Error: script.js could not be loaded.';"></script>
 </body>
 </html>
