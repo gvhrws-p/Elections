@@ -229,7 +229,17 @@ body {
 }
 @keyframes winnerPopIn { 0% { opacity: 0; transform: translateY(18px) scale(0.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
 .winner-post-pill { display: inline-block; background: var(--brand); color: #ffffff; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 14px; border-radius: 999px; margin-bottom: 8px; }
-.winner-portrait-stage { position: relative; width: 200px; height: 235px; margin: 0 auto 10px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.winner-portrait-stage {
+  position: relative;
+  width: 200px;
+  height: 235px;
+  padding-top: 36px;
+  margin: 0 auto 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
 .winner-glow { position: absolute; bottom: 10px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(251, 191, 36, 0.52) 0%, rgba(251, 191, 36, 0) 72%); pointer-events: none; z-index: 0; }
 .winner-crown { position: relative; z-index: 2; width: 72px; height: 48px; margin-bottom: -12px; filter: drop-shadow(0 4px 8px rgba(180, 83, 9, 0.38)); animation: crownFloat 2.8s ease-in-out infinite; }
 @keyframes crownFloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
