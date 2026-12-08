@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Golden Valley Heights RWS — Election Portal</title>
+  <title>Golden Valley Heights RWA — Election Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Quicksand:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=17" />
+  <link rel="stylesheet" href="style.css?v=18" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -135,8 +135,19 @@
         </div>
       </section>
 
-      <!-- TAB 2: LIVE RESULTS -->
+      <!-- TAB 2: LIVE RESULTS (WINNERS SHOWCASE FIRST, THEN POLLING DETAILS) -->
       <section id="resultsSection" class="hidden">
+        <!-- ELECTED WINNERS SHOWCASE (Appears FIRST when polling ends/closes) -->
+        <div id="winnersShowcase" class="winners-showcase hidden">
+          <div class="winners-header">
+            <div class="winners-eyebrow">Official Election Results &bull; Voting Closed</div>
+            <h2 id="winnersShowcaseTitle">GOLDEN VALLEY HEIGHTS — Elected Winners</h2>
+            <p class="winners-sub">Congratulations to the winning representatives!</p>
+            <button type="button" class="btn btn-gold btn-sm" id="replayCelebrationBtn">Sprinkle Celebration</button>
+          </div>
+          <div id="winnersGrid" class="winners-grid"></div>
+        </div>
+
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-label">Total Flats</div>
@@ -165,17 +176,6 @@
         </div>
 
         <div id="resultsGrid" class="results-grid"></div>
-
-        <!-- ELECTED WINNERS SHOWCASE (Appears right after the total vote counts when polling ends/closes) -->
-        <div id="winnersShowcase" class="winners-showcase hidden">
-          <div class="winners-header">
-            <div class="winners-eyebrow">Official Election Results &bull; Voting Closed</div>
-            <h2 id="winnersShowcaseTitle">Newly Elected Executive Committee</h2>
-            <p class="winners-sub">Congratulations to the winning representatives!</p>
-            <button type="button" class="btn btn-gold btn-sm" id="replayCelebrationBtn">Sprinkle Celebration</button>
-          </div>
-          <div id="winnersGrid" class="winners-grid"></div>
-        </div>
       </section>
 
       <!-- TAB 3: VOTER PARTICIPATION STATUS -->
@@ -291,7 +291,7 @@
       <section id="adminSection" class="hidden">
         <div class="card login-card" id="adminLoginCard">
           <h2>Election Admin Login</h2>
-          <p class="subtitle">Sign in to manage voting mode, header/footer appearance, schedule, offline votes, and Excel exports.</p>
+          <p class="subtitle">Sign in to manage voting mode, header/footer appearance, schedule, offline votes, password, and Excel exports.</p>
           <div id="adminLoginAlert" class="alert"></div>
 
           <form id="adminLoginForm">
@@ -307,7 +307,7 @@
           <div class="voter-banner">
             <div>
               <strong>Election Admin Controls</strong>
-              <div class="banner-sub">Changes save directly to your Google Sheet and apply immediately to all voters.</div>
+              <div class="banner-sub">Auto-locks after 2 minutes of inactivity. Changes save directly to Google Sheets.</div>
             </div>
             <button type="button" class="btn btn-secondary" id="adminLogoutBtn">Lock Admin Panel</button>
           </div>
@@ -367,7 +367,7 @@
 
           <div class="card">
             <h2>3. Header &amp; Footer Content &amp; Text Colors</h2>
-            <p class="subtitle">Customize the society name, subtitle, footer details, and text colors displayed across the portal.</p>
+            <p class="subtitle">Customize the society name, registration type, subtitle, footer details, and text colors displayed across the portal.</p>
 
             <div class="branding-grid">
               <div class="form-group">
@@ -376,6 +376,15 @@
                   <input type="text" id="editHeaderTitle" class="form-control" placeholder="GOLDEN VALLEY HEIGHTS" />
                   <input type="color" id="editHeaderTitleColor" class="color-picker" title="Header Title Text Color" value="#C25913" />
                 </div>
+              </div>
+
+              <div class="form-group">
+                <label for="editSocietyRegType">Society Registration Type</label>
+                <select id="editSocietyRegType" class="form-control">
+                  <option value="RWA">RWA</option>
+                  <option value="NON-RWA">NON-RWA</option>
+                </select>
+                <small class="field-hint">Sets page title to <strong>Title RWA — Election Portal</strong> or <strong>Title — Election Portal</strong>.</small>
               </div>
 
               <div class="form-group">
@@ -399,14 +408,14 @@
                 </div>
               </div>
 
-              <div class="form-group full-span">
-                <label for="editFooterAddress">Footer Address</label>
-                <input type="text" id="editFooterAddress" class="form-control" placeholder="Society Address" />
-              </div>
-
               <div class="form-group">
                 <label for="editFooterEmail">Footer Email</label>
                 <input type="email" id="editFooterEmail" class="form-control" placeholder="society@example.com" />
+              </div>
+
+              <div class="form-group full-span">
+                <label for="editFooterAddress">Footer Address</label>
+                <input type="text" id="editFooterAddress" class="form-control" placeholder="Society Address" />
               </div>
 
               <div class="form-group">
@@ -462,9 +471,30 @@
             </div>
           </div>
 
+          <!-- Section 6: Change Admin Password (Mirrored to Sheet1!BA1) -->
+          <div class="card">
+            <h2>6. Change Admin Password</h2>
+            <p class="subtitle">Update the Admin Access password. A copy is automatically saved in cell <strong>BA1</strong> of <strong>Sheet1</strong>.</p>
+
+            <div class="branding-grid">
+              <div class="form-group">
+                <label for="newAdminPasswordInput">New Admin Password</label>
+                <input type="password" id="newAdminPasswordInput" class="form-control" placeholder="Enter new password (min 4 chars)" autocomplete="new-password" />
+              </div>
+              <div class="form-group">
+                <label for="confirmAdminPasswordInput">Confirm New Password</label>
+                <input type="password" id="confirmAdminPasswordInput" class="form-control" placeholder="Re-enter new password" autocomplete="new-password" />
+              </div>
+            </div>
+
+            <div class="submit-row">
+              <button type="button" class="btn btn-primary" id="changeAdminPwdBtn">Update Admin Password</button>
+            </div>
+          </div>
+
           <div class="card export-card">
             <div>
-              <h2>6. Export Election Results to Excel</h2>
+              <h2>7. Export Election Results to Excel</h2>
               <p class="subtitle" style="margin-bottom: 0;">
                 Downloads a formatted <strong>.xlsx</strong> workbook with Candidate Results and Voter Participation (individual candidate choices remain confidential and are never exported).
               </p>
@@ -503,6 +533,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=17" onerror="var el=document.getElementById('siteLoadingText');if(el)el.textContent='Error: script.js could not be loaded.';"></script>
+  <script src="script.js?v=18" onerror="var el=document.getElementById('siteLoadingText');if(el)el.textContent='Error: script.js could not be loaded.';"></script>
 </body>
 </html>
