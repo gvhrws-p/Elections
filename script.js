@@ -477,9 +477,12 @@ function switchTab(tab) {
   document.getElementById('statusSection').classList.toggle('hidden', tab !== 'status');
   document.getElementById('adminSection').classList.toggle('hidden', tab !== 'admin');
 
-  if (tab === 'results' && latestPollStatus && latestPollStatus.state === 'closed' && !celebrationPlayedForSession) {
-    celebrationPlayedForSession = true;
-    launchCelebration();
+  if (tab === 'results' && latestPollStatus && latestPollStatus.state === 'closed') {
+    const showcase = document.getElementById('winnersShowcase');
+    if (showcase && !showcase.classList.contains('hidden') && !celebrationPlayedForSession) {
+      celebrationPlayedForSession = true;
+      launchCelebration();
+    }
   }
 
   if ((tab === 'results' || tab === 'status') && appData) {
@@ -508,6 +511,7 @@ function handleCandidateImgError(img, candName, preferPngFirst) {
         `Photos/${enc}.PNG`,
         `Photos/${enc}.jpg`,
         `Photos/${enc}.JPG`,
+        `Photos/${enc}.jpeg`,
         `Photos/${enc}.webp`,
         `photos/${enc}.png`,
         `photos/${enc}.jpg`
@@ -565,8 +569,8 @@ function launchCelebration() {
   }
 
   canvas.classList.remove('hidden');
-  let width = (canvas.width = window.innerWidth);
-  let height = (canvas.height = window.innerHeight);
+  const width = (canvas.width = window.innerWidth);
+  const height = (canvas.height = window.innerHeight);
 
   const colors = ['#f59e0b', '#fbbf24', '#C25913', '#15803d', '#0284c7', '#e11d48', '#8b5cf6'];
   const particles = [];
@@ -591,19 +595,18 @@ function launchCelebration() {
     }
   }
 
-  // Initial triple explosion bursts across the top & sides
-  spawnBurst(width * 0.25, height * 0.28, 75, 4, 14);
-  spawnBurst(width * 0.5, height * 0.22, 95, 5, 16);
-  spawnBurst(width * 0.75, height * 0.28, 75, 4, 14);
+  // Triple confetti explosion across the screen
+  spawnBurst(width * 0.25, height * 0.32, 75, 4, 14);
+  spawnBurst(width * 0.5, height * 0.26, 95, 5, 16);
+  spawnBurst(width * 0.75, height * 0.32, 75, 4, 14);
 
   const startTime = performance.now();
-  const rainDuration = 4200; // Sprinkle celebration rain for 4.2 seconds
+  const rainDuration = 4500; // Sprinkle celebration rain for 4.5 seconds
 
   function animate(now) {
     const elapsed = now - startTime;
     ctx.clearRect(0, 0, width, height);
 
-    // Continuous gentle confetti rain sprinkle during celebration window
     if (elapsed < rainDuration) {
       for (let i = 0; i < 4; i++) {
         particles.push({
@@ -696,6 +699,7 @@ function renderWinnersShowcase(results, postsList, isOnlineOnly, pollStatus) {
   if (!isClosed) {
     showcase.classList.add('hidden');
     lastRenderedWinnersKey = '';
+    celebrationPlayedForSession = false;
     return;
   }
 
@@ -736,7 +740,6 @@ function renderWinnersShowcase(results, postsList, isOnlineOnly, pollStatus) {
   if (titleEl) titleEl.textContent = `${societyName} — Elected Winners`;
 
   const winnersKey = JSON.stringify(winners);
-  const wasHidden = showcase.classList.contains('hidden');
   showcase.classList.remove('hidden');
 
   if (winnersKey !== lastRenderedWinnersKey) {
@@ -763,7 +766,7 @@ function renderWinnersShowcase(results, postsList, isOnlineOnly, pollStatus) {
         w.candidate,
         'winner-cutout-photo',
         'winner-cutout-fallback',
-        true // Prefer transparent PNG cutouts first
+        true // Prefer transparent PNG cutouts first, then JPG
       );
 
       stage.appendChild(glow);
@@ -789,7 +792,7 @@ function renderWinnersShowcase(results, postsList, isOnlineOnly, pollStatus) {
     });
   }
 
-  if (wasHidden && isResultsTabActive() && !celebrationPlayedForSession) {
+  if (isResultsTabActive() && !celebrationPlayedForSession) {
     celebrationPlayedForSession = true;
     launchCelebration();
   }
@@ -1607,10 +1610,6 @@ function renderResults(results, summary, votingMode, pollStatus) {
   document.getElementById('kpiTurnout').textContent = `${summary.turnoutPercent}%`;
 
   const postsList = (appData && appData.posts) ? appData.posts : Object.keys(results);
-
-  // Render Elected Winners Showcase + Celebration when polling is closed
-  renderWinnersShowcase(results, postsList, isOnlineOnly, activeStatus);
-
   const grid = document.getElementById('resultsGrid');
   grid.innerHTML = '';
 
@@ -1694,6 +1693,9 @@ function renderResults(results, summary, votingMode, pollStatus) {
 
     grid.appendChild(card);
   });
+
+  // Render Elected Winners Showcase + Celebration right after the total vote counts when polling ends
+  renderWinnersShowcase(results, postsList, isOnlineOnly, activeStatus);
 }
 
 function showAlert(id, msg, type) {
