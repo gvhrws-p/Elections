@@ -7,26 +7,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Quicksand:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=20" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
-  <!-- Full-Screen Celebration Confetti Canvas -->
   <canvas id="celebrationCanvas" class="celebration-canvas hidden" aria-hidden="true"></canvas>
 
-  <!-- Blank Checking Screen (prevents portal flash before K1 Live check finishes) -->
   <div id="siteLoadingScreen" class="site-blank-screen">
     <p id="siteLoadingText" class="site-loading-text">Checking portal status...</p>
   </div>
 
-  <!-- Blank Site-Offline Screen (shown exclusively when Sheet1!K1 is not "Live") -->
   <div id="siteOfflineScreen" class="site-blank-screen hidden">
     <p id="siteOfflineMessage" class="site-offline-message">
       NO ELECTIONS ARE CONDUCTED in the near future. That's why the site is not LIVE
     </p>
   </div>
 
-  <!-- Main Portal Application (only visible when Sheet1!K1 is "Live") -->
   <div id="portalApp" class="portal-app hidden">
     <header class="society-header">
       <div class="header-inner">
@@ -135,9 +131,8 @@
         </div>
       </section>
 
-      <!-- TAB 2: LIVE RESULTS (WINNERS SHOWCASE FIRST, THEN POLLING DETAILS) -->
+      <!-- TAB 2: LIVE RESULTS (WINNERS FIRST, THEN POLLING INFORMATION) -->
       <section id="resultsSection" class="hidden">
-        <!-- ELECTED WINNERS SHOWCASE (Appears FIRST when polling ends/closes) -->
         <div id="winnersShowcase" class="winners-showcase hidden">
           <div class="winners-header">
             <div class="winners-eyebrow">Official Election Results &bull; Voting Closed</div>
@@ -471,10 +466,10 @@
             </div>
           </div>
 
-          <!-- Section 6: Change Admin Password (Mirrored to Sheet1!BA1) -->
           <div class="card">
             <h2>6. Change Admin Password</h2>
-            <p class="subtitle">Update the Admin Access password. A copy is automatically saved in cell <strong>BA1</strong> of <strong>Sheet1</strong>.</p>
+            <p class="subtitle">Update the Admin Access password.</p>
+            <div id="adminPwdAlert" class="alert"></div>
 
             <div class="branding-grid">
               <div class="form-group">
@@ -533,6 +528,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=18" onerror="var el=document.getElementById('siteLoadingText');if(el)el.textContent='Error: script.js could not be loaded.';"></script>
+  <script src="script.js?v=20" onerror="var el=document.getElementById('siteLoadingText');if(el)el.textContent='Error: script.js could not be loaded.';"></script>
 </body>
 </html>
